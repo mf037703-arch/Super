@@ -1,0 +1,6 @@
+{
+  "name": "PhonePayy",
+  "description": "Fast, smooth digital payments, UPI QR scanning, mobile recharge, Play redeem code generator, banking, and travel hub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

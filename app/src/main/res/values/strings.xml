@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">PhonePayy</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_help">Help and support</string>
+    <string name="cd_profile">User profile</string>
+    <string name="cd_scan_qr">Scan any QR code</string>
+    <string name="cd_upload_qr">Upload QR image from gallery</string>
+    <string name="cd_toggle_torch">Toggle flashlight</string>
+    <string name="cd_edit_photo">Edit profile photo</string>
+    <string name="cd_copy_code">Copy code</string>
+    <string name="cd_verified_badge">Bank verified name</string>
+    <string name="hero_subtitle">Send money, Recharge, Pay Bills</string>
+    <string name="hero_title">Add your Bank A/c on PhonePayy</string>
+    <string name="hero_cta">Move Ahead</string>
+    <string name="empty_history_title">It\'s empty here</string>
+    <string name="empty_history_subtitle">Looks like you haven\'t made any transactions yet</string>
+    <string name="error_own_number">Can not perform this action with own contact</string>
+    <string name="camera_permission_title">Camera access needed</string>
+    <string name="camera_permission_desc">Allow camera permission to scan any UPI QR code instantly, or upload a QR image from your gallery.</string>
+</resources>
