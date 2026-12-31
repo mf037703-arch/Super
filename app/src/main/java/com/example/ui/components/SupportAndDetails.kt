@@ -604,47 +604,95 @@ private fun SupportOptionsDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 if (selectedTopic != null) {
+                    val (topicTitle, guidanceText, accentColor) = when (selectedTopic) {
+                        "PROCESSING" -> Triple(
+                            "Processing (Bank Server Down)",
+                            "If your bank server is slow or down, payments can stay pending. Usually auto-resolves or auto-refunds to your source bank within 48 hours.",
+                            Color(0xFFEA8415),
+                        )
+                        "FAILED" -> Triple(
+                            "Failed (Wrong UPI PIN)",
+                            "Payments declined due to an incorrect UPI PIN do not debit your account. Wait 2 minutes and retry with your correct 6-digit UPI PIN.",
+                            Color(0xFFDC2626),
+                        )
+                        "CREDITED" -> Triple(
+                            "Credited",
+                            "Use the UTR below to confirm credit directly with the recipient's bank statement or support desk.",
+                            SuccessBannerGreen,
+                        )
+                        else -> Triple(
+                            selectedTopic!!,
+                            "Our 24×7 support team has logged your query.",
+                            BrandPurple,
+                        )
+                    }
                     Surface(
-                        color = SuccessGreenBg,
+                        color = accentColor.copy(alpha = 0.08f),
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = SuccessBannerGreen)
+                                Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = accentColor)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Ticket Logged", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = SuccessBannerGreen)
+                                Text(topicTitle, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), color = accentColor)
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(guidanceText, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                             Text(
-                                text = "Topic: $selectedTopic\nRef ID: $txId\nUTR: ${tx.utrNumber}\nOur 24×7 team will assist shortly.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextPrimary,
+                                text = "Ref ID: $txId\nUTR: ${tx.utrNumber}",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono, fontWeight = FontWeight.SemiBold),
+                                color = TextSecondary,
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandPurple),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Done") }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { UpiUtils.copyToClipboard(context, "Payment Ref", "TXN: $txId | UTR: ${tx.utrNumber}") },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Copy UTR", fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = onDismiss,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandPurple),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Done", fontWeight = FontWeight.Bold) }
+                    }
                 } else {
-                    SupportOptionRow("Money debited, not received", "Raise bank reversal check", Icons.Filled.Schedule, Color(0xFFEA8415)) {
-                        selectedTopic = "Money debited, not received"
+                    SupportOptionRow(
+                        title = "Processing (Bank Server Down)",
+                        subtitle = "Check delay status & auto-refund rules",
+                        icon = Icons.Filled.Schedule,
+                        tint = Color(0xFFEA8415),
+                    ) {
+                        selectedTopic = "PROCESSING"
                     }
-                    SupportOptionRow("Payment stuck in Processing", "Usually auto-resolves in 48 hours", Icons.Filled.ReceiptLong, Color(0xFF1565C0)) {
-                        selectedTopic = "Payment stuck in Processing"
+                    SupportOptionRow(
+                        title = "Failed (Wrong UPI PIN)",
+                        subtitle = "Declined transaction & PIN retry help",
+                        icon = Icons.Filled.ReportProblem,
+                        tint = Color(0xFFDC2626),
+                    ) {
+                        selectedTopic = "FAILED"
                     }
-                    SupportOptionRow("Report suspicious payment", "Flag unauthorized UPI transaction", Icons.Filled.ReportProblem, Color(0xFFDC2626)) {
-                        selectedTopic = "Report suspicious payment"
+                    SupportOptionRow(
+                        title = "Credited",
+                        subtitle = "Verify credit confirmation using UTR",
+                        icon = Icons.Filled.VerifiedUser,
+                        tint = SuccessBannerGreen,
+                    ) {
+                        selectedTopic = "CREDITED"
                     }
-                    SupportOptionRow("Copy UTR & Reference ID", "Share with recipient bank", Icons.Filled.ContentCopy, BrandPurple) {
+                    SupportOptionRow(
+                        title = "Copy UTR & Reference ID",
+                        subtitle = "Share with recipient bank",
+                        icon = Icons.Filled.ContentCopy,
+                        tint = BrandPurple,
+                    ) {
                         UpiUtils.copyToClipboard(context, "Payment Ref", "TXN: $txId | UTR: ${tx.utrNumber}")
-                    }
-                    SupportOptionRow("24×7 PhonePayy Care", "Get instant help summary", Icons.Filled.SupportAgent, SuccessBannerGreen) {
-                        selectedTopic = "24×7 Care Callback Requested"
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
@@ -656,7 +704,7 @@ private fun SupportOptionsDialog(
                         Icon(Icons.Filled.Shield, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Transaction statuses are verified and cannot be manually altered.",
+                            text = "These are support help topics. Verified receipt status cannot be altered manually.",
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary,
                         )

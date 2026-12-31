@@ -119,12 +119,15 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun AddBankScreen(
+    initialMobile: String = "8858540668",
     onBack: () -> Unit,
     onHelp: () -> Unit,
     onLinkBank: (BankCatalogItem, (BankAccountEntity) -> Unit) -> Unit,
     onBankLinkedDone: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
+    var pendingVerifyBank by remember { mutableStateOf<BankCatalogItem?>(null) }
+    var verifiedMobile by remember { mutableStateOf(UpiUtils.cleanMobile(initialMobile).ifBlank { "8858540668" }) }
     var linkingBank by remember { mutableStateOf<BankCatalogItem?>(null) }
     var linkedAccount by remember { mutableStateOf<BankAccountEntity?>(null) }
 
@@ -142,6 +145,19 @@ fun AddBankScreen(
         onLinkBank(target) { created ->
             linkedAccount = created
         }
+    }
+
+    pendingVerifyBank?.let { bank ->
+        VerifyDeviceAndMobileScreen(
+            initialMobile = verifiedMobile,
+            onClose = { pendingVerifyBank = null },
+            onVerifyAndProceed = { enteredMobile ->
+                verifiedMobile = enteredMobile
+                pendingVerifyBank = null
+                linkingBank = bank
+            },
+        )
+        return
     }
 
     Column(
@@ -194,7 +210,7 @@ fun AddBankScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(14.dp))
-                                            .clickable { linkingBank = bank }
+                                            .clickable { pendingVerifyBank = bank }
                                             .padding(vertical = 8.dp, horizontal = 4.dp)
                                             .testTag("bank_popular_${bank.shortCode}"),
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -243,7 +259,7 @@ fun AddBankScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { linkingBank = bank }
+                        .clickable { pendingVerifyBank = bank }
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1449,3 +1465,252 @@ private fun WalletTierCard(
         }
     }
 }
+
+/**
+ * Full-screen "Verify Device And Mobile Number" SIM verification screen
+ * matching Screenshot_20261231-150518 before linking a bank account.
+ */
+@Composable
+private fun VerifyDeviceAndMobileScreen(
+    initialMobile: String,
+    onClose: () -> Unit,
+    onVerifyAndProceed: (String) -> Unit,
+) {
+    androidx.activity.compose.BackHandler(onBack = onClose)
+    var mobileDigits by remember { mutableStateOf(UpiUtils.cleanMobile(initialMobile)) }
+    var selectedSim by remember { mutableStateOf<Int?>(null) }
+    var verifying by remember { mutableStateOf(false) }
+
+    LaunchedEffect(verifying) {
+        if (verifying) {
+            delay(1100L)
+            onVerifyAndProceed(mobileDigits)
+        }
+    }
+
+    val canSend = mobileDigits.length == 10 && selectedSim != null && !verifying
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SurfaceWhite)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp),
+    ) {
+        Spacer(modifier = Modifier.height(6.dp))
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier.testTag("verify_mobile_close_btn"),
+        ) {
+            Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextPrimary, modifier = Modifier.size(26.dp))
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = "Verify Device And Mobile Number",
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = TextPrimary,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "We need to send SMS from your mobile number to verify your device",
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            color = TextSecondary,
+        )
+
+        Spacer(modifier = Modifier.height(26.dp))
+
+        // Main bordered card matching Screenshot_20261231-150518
+        Surface(
+            color = SurfaceWhite,
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(18.dp)),
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text(
+                    text = "Send SMS from",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "+91",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary,
+                    )
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = mobileDigits,
+                        onValueChange = { raw -> mobileDigits = raw.filter { it.isDigit() }.take(10) },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = TextPrimary,
+                            letterSpacing = 0.5.sp,
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        decorationBox = { inner ->
+                            if (mobileDigits.isEmpty()) {
+                                Text("Enter 10-digit number", fontSize = 20.sp, color = Color(0xFF9CA3AF), fontWeight = FontWeight.Bold)
+                            }
+                            inner()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 2.dp)
+                            .testTag("verify_device_mobile_input"),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Peach warning strip with orange left accent bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFFFEDE0)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .height(40.dp)
+                            .background(Color(0xFFE65100)),
+                    )
+                    Text(
+                        text = "Standard SMS charges may apply",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SimRadioRow(
+                    simNumber = 1,
+                    label = "Sim 1 - Unknown",
+                    badgeColor = Color(0xFF9CCC8C),
+                    selected = selectedSim == 1,
+                    onClick = { selectedSim = 1 },
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                SimRadioRow(
+                    simNumber = 2,
+                    label = "Sim 2 - Unknown",
+                    badgeColor = Color(0xFFECEEF2),
+                    selected = selectedSim == 2,
+                    onClick = { selectedSim = 2 },
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Button(
+                    onClick = { verifying = true },
+                    enabled = canSend,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF6B00D6),
+                        disabledContainerColor = Color(0xFFECECEC),
+                        disabledContentColor = Color(0xFF7A7A7A),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .testTag("verify_send_sms_btn"),
+                ) {
+                    if (verifying) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.5.dp,
+                            color = Color.White,
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("Verifying SIM ${selectedSim ?: 1}...", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    } else {
+                        Text(
+                            text = "Send SMS",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Text(
+            text = "We may create multiple UPI IDs to ensure seamless payments even during bank failures. You may receive the same update from your bank.",
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, lineHeight = 18.sp),
+            color = TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+        )
+    }
+}
+
+@Composable
+private fun SimRadioRow(
+    simNumber: Int,
+    label: String,
+    badgeColor: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 2.dp)
+            .testTag("sim_radio_$simNumber"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(26.dp)
+                .height(34.dp)
+                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                .background(badgeColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = simNumber.toString(),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (simNumber == 1) Color(0xFF14532D) else TextPrimary,
+            )
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(
+            text = label,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .border(2.dp, if (selected) BrandPurple else Color(0xFF9CA3AF), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(BrandPurple))
+            }
+        }
+    }
+}
+

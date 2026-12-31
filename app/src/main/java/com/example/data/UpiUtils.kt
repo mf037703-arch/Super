@@ -4,10 +4,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.provider.ContactsContract
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -28,18 +31,6 @@ data class ParsedUpiPayload(
 object UpiUtils {
     private val secureRandom = SecureRandom()
     private const val REDEEM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-
-    private val firstNames = listOf(
-        "RAHUL", "PRIYA", "AMIT", "NEHA", "VIKAS", "ANJALI", "ROHIT", "POOJA",
-        "ARJUN", "FARHAN", "IMRAN", "SANA", "AYESHA", "MOHD", "KARAN", "DIVYA",
-        "SAMEER", "SNEHA", "VIVEK", "TANVI", "RAJESH", "SUNITA", "FAIZAN", "ZOYA",
-        "DEEPAK", "KOMAL", "ABHISHEK", "RITIKA", "SALMAN", "RASHMI", "NITIN", "ADITI",
-    )
-    private val lastNames = listOf(
-        "SHARMA", "VERMA", "GUPTA", "SINGH", "KHAN", "ANSARI", "SIDDIQUI", "PATEL",
-        "YADAV", "MISHRA", "TIWARI", "CHAUHAN", "QURESHI", "RAZA", "KUMAR", "PANDEY",
-        "DUBEY", "AGARWAL", "JOSHI", "MALHOTRA", "KHANNA", "SHEIKH", "PATHAN", "SAXENA",
-    )
     private val avatarColors = listOf(
         0xFF5F259F, 0xFF1976D2, 0xFF00897B, 0xFFE65100, 0xFFC2185B,
         0xFF2E7D32, 0xFF6A1B9A, 0xFF0277BD, 0xFF8E24AA, 0xFF455A64,
@@ -79,7 +70,7 @@ object UpiUtils {
         if (trimmed.contains("@")) {
             val local = trimmed.substringBefore("@")
             if (local.all { it.isDigit() } && local.length >= 10) {
-                return resolveVerifiedNameForNumber(local.takeLast(10))
+                return "UPI User (${local.takeLast(4)})"
             }
             val cleaned = local.replace(".", " ").replace("_", " ").replace("-", " ")
                 .filter { it.isLetter() || it.isWhitespace() }.trim()
@@ -89,16 +80,42 @@ object UpiUtils {
         }
         val digits = cleanMobile(trimmed)
         if (digits.length == 10) {
-            return resolveVerifiedNameForNumber(digits)
+            return "UPI User (${digits.takeLast(4)})"
         }
-        return "VERIFIED PAYEE"
+        return "UPI PAYEE"
     }
 
-    private fun resolveVerifiedNameForNumber(tenDigits: String): String {
-        val seed = tenDigits.hashCode().absoluteValue
-        val f = firstNames[seed % firstNames.size]
-        val l = lastNames[(seed / 7) % lastNames.size]
-        return "$f $l"
+    fun hasContactsPermission(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.READ_CONTACTS,
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun lookupPhoneContactName(context: Context, tenDigits: String): String? {
+        if (!hasContactsPermission(context) || tenDigits.length < 10) return null
+        val target = tenDigits.takeLast(10)
+        return try {
+            val uri = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(target),
+            )
+            context.contentResolver.query(
+                uri,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    cursor.getString(0)?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun pickAvatarColor(key: String): Long {

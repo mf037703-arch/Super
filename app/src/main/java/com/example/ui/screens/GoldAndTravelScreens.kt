@@ -614,14 +614,35 @@ fun TravelScreen(
     onBack: () -> Unit,
     onHelp: () -> Unit,
     onShowMessage: (String) -> Unit,
+    onStartPayment: (PaymentRequest) -> Unit = {},
 ) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(initialMode) }
 
     when (mode) {
-        "TRAIN" -> TrainConfirmtktScreen(onBack = onBack, onHelp = onHelp, onSwitchMode = { mode = it }, onShowMessage = onShowMessage)
-        "BUS" -> BusRedBusScreen(context = context, onBack = onBack, onHelp = onHelp, onSwitchMode = { mode = it }, onShowMessage = onShowMessage)
-        else -> FlightsGoibiboScreen(mode = mode, onBack = onBack, onHelp = onHelp, onSwitchMode = { mode = it }, onShowMessage = onShowMessage)
+        "TRAIN" -> TrainConfirmtktScreen(
+            onBack = onBack,
+            onHelp = onHelp,
+            onSwitchMode = { mode = it },
+            onShowMessage = onShowMessage,
+            onStartPayment = onStartPayment,
+        )
+        "BUS" -> BusRedBusScreen(
+            context = context,
+            onBack = onBack,
+            onHelp = onHelp,
+            onSwitchMode = { mode = it },
+            onShowMessage = onShowMessage,
+            onStartPayment = onStartPayment,
+        )
+        else -> FlightsGoibiboScreen(
+            mode = mode,
+            onBack = onBack,
+            onHelp = onHelp,
+            onSwitchMode = { mode = it },
+            onShowMessage = onShowMessage,
+            onStartPayment = onStartPayment,
+        )
     }
 }
 
@@ -632,12 +653,26 @@ private fun FlightsGoibiboScreen(
     onHelp: () -> Unit,
     onSwitchMode: (String) -> Unit,
     onShowMessage: (String) -> Unit,
+    onStartPayment: (PaymentRequest) -> Unit,
 ) {
     var tripType by remember { mutableStateOf("One way") }
     var fromCity by remember { mutableStateOf("Lucknow (LKO)") }
     var toCity by remember { mutableStateOf("Mumbai (BOM)") }
     var studentFare by remember { mutableStateOf(false) }
     var gstFare by remember { mutableStateOf(false) }
+    var showResults by remember { mutableStateOf(false) }
+
+    if (showResults) {
+        androidx.activity.compose.BackHandler { showResults = false }
+        FlightResultsScreen(
+            fromCity = fromCity,
+            toCity = toCity,
+            onBack = { showResults = false },
+            onHelp = onHelp,
+            onStartPayment = onStartPayment,
+        )
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -848,7 +883,7 @@ private fun FlightsGoibiboScreen(
 
             item {
                 Button(
-                    onClick = { onShowMessage("Searching $tripType ${mode.lowercase()} from $fromCity to $toCity...") },
+                    onClick = { showResults = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6D38)),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth().height(54.dp).testTag("flights_search_btn"),
@@ -896,12 +931,28 @@ private fun BusRedBusScreen(
     onHelp: () -> Unit,
     onSwitchMode: (String) -> Unit,
     onShowMessage: (String) -> Unit,
+    onStartPayment: (PaymentRequest) -> Unit,
 ) {
     var showPromo by remember { mutableStateOf(true) }
-    var fromCity by remember { mutableStateOf("") }
-    var toCity by remember { mutableStateOf("") }
+    var fromCity by remember { mutableStateOf("Hyderabad") }
+    var toCity by remember { mutableStateOf("Tirupati") }
     var dateChoice by remember { mutableIntStateOf(0) } // 0 = Today, 1 = Tomorrow
     var womenBooking by remember { mutableStateOf(false) }
+    var showResults by remember { mutableStateOf(false) }
+
+    if (showResults) {
+        androidx.activity.compose.BackHandler { showResults = false }
+        BusResultsScreen(
+            fromCity = fromCity,
+            toCity = toCity,
+            dateLabel = if (dateChoice == 0) "31 Dec" else "1 Jan",
+            womenBooking = womenBooking,
+            onBack = { showResults = false },
+            onHelp = onHelp,
+            onStartPayment = onStartPayment,
+        )
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -1091,7 +1142,7 @@ private fun BusRedBusScreen(
                 )
 
                 Button(
-                    onClick = { onShowMessage("Searching buses ${fromCity.ifBlank { "Lucknow" }} → ${toCity.ifBlank { "Delhi" }}${if (womenBooking) " (Women seats)" else ""}...") },
+                    onClick = { showResults = true },
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B00D6)),
                     modifier = Modifier.fillMaxWidth().height(54.dp).testTag("bus_search_btn"),
@@ -1121,10 +1172,29 @@ private fun TrainConfirmtktScreen(
     onHelp: () -> Unit,
     onSwitchMode: (String) -> Unit,
     onShowMessage: (String) -> Unit,
+    onStartPayment: (PaymentRequest) -> Unit,
 ) {
-    var fromStation by remember { mutableStateOf("") }
-    var toStation by remember { mutableStateOf("") }
+    var fromStation by remember { mutableStateOf("NDLS") }
+    var toStation by remember { mutableStateOf("LKO") }
     var dateChoice by remember { mutableIntStateOf(0) } // 0 = Today, 1 = Tomorrow, 2 = Day After
+    var showResults by remember { mutableStateOf(false) }
+
+    if (showResults) {
+        androidx.activity.compose.BackHandler { showResults = false }
+        TrainResultsScreen(
+            fromStation = fromStation,
+            toStation = toStation,
+            dateLabel = when (dateChoice) {
+                1 -> "Fri, 01 Jan"
+                2 -> "Sat, 02 Jan"
+                else -> "Thu, 31 Dec"
+            },
+            onBack = { showResults = false },
+            onHelp = onHelp,
+            onStartPayment = onStartPayment,
+        )
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -1255,7 +1325,7 @@ private fun TrainConfirmtktScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Button(
-                onClick = { onShowMessage("Searching IRCTC trains ${fromStation.ifBlank { "NDLS" }} → ${toStation.ifBlank { "LKO" }}...") },
+                onClick = { showResults = true },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6B00D6)),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(54.dp).testTag("train_search_btn"),

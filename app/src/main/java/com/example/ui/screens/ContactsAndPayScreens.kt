@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -124,22 +125,43 @@ fun ToMobileScreen(
         }
     }
 
-    // Automatically verify bank name & UPI app when 10 digits typed into search!
+    val context = LocalContext.current
+    var contactsGranted by remember { mutableStateOf(UpiUtils.hasContactsPermission(context)) }
+    val contactsPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        contactsGranted = granted
+    }
+
+    // Look up real saved PhonePayy contact or real Android phonebook contact when 10 digits typed
     var verifyingNumber by remember { mutableStateOf(false) }
-    var autoVerifiedName by remember { mutableStateOf<String?>(null) }
+    var resolvedRealName by remember { mutableStateOf<String?>(null) }
+    var resolvedSourceLabel by remember { mutableStateOf<String?>(null) }
     val autoUpiApp = remember(digitsOnly) {
         if (digitsOnly.length == 10) UpiUtils.resolveUpiApp(digitsOnly) else null
     }
-    LaunchedEffect(digitsOnly) {
+    LaunchedEffect(digitsOnly, contactsGranted, contacts) {
         if (digitsOnly.length == 10) {
             verifyingNumber = true
-            autoVerifiedName = null
-            delay(220L)
-            autoVerifiedName = UpiUtils.resolveVerifiedName(digitsOnly)
+            val dbMatch = contacts.firstOrNull { UpiUtils.cleanMobile(it.mobileNumber) == digitsOnly }
+            if (dbMatch != null) {
+                resolvedRealName = dbMatch.displayName
+                resolvedSourceLabel = "Saved Contact"
+            } else {
+                val phoneName = if (contactsGranted) UpiUtils.lookupPhoneContactName(context, digitsOnly) else null
+                if (!phoneName.isNullOrBlank()) {
+                    resolvedRealName = phoneName
+                    resolvedSourceLabel = "From Phone Contacts"
+                } else {
+                    resolvedRealName = null
+                    resolvedSourceLabel = null
+                }
+            }
             verifyingNumber = false
         } else {
             verifyingNumber = false
-            autoVerifiedName = null
+            resolvedRealName = null
+            resolvedSourceLabel = null
         }
     }
 
@@ -202,69 +224,102 @@ fun ToMobileScreen(
                             .testTag("to_mobile_search_input"),
                     )
 
-                    // Instant bank-verified result card with UPI App badge when 10 digits typed
+                    // Real contact / honest unknown number card when 10 digits typed
                     AnimatedVisibility(visible = digitsOnly.length == 10) {
                         val isOwn = digitsOnly == UpiUtils.cleanMobile(profile.mobileNumber)
                         val appInfo = autoUpiApp ?: UpiUtils.resolveUpiApp(digitsOnly)
                         val resolvedUpi = "$digitsOnly@${appInfo.handle}"
+                        val displayTitle = when {
+                            isOwn -> "${profile.displayName} (You)"
+                            !resolvedRealName.isNullOrBlank() -> resolvedRealName!!
+                            else -> "Unknown Number (+91 $digitsOnly)"
+                        }
                         Surface(
-                            color = if (isOwn) Color(0xFFFFF3E0) else SuccessGreenBg,
+                            color = when {
+                                isOwn -> Color(0xFFFFF3E0)
+                                resolvedRealName != null -> SuccessGreenBg
+                                else -> BrandPurpleLight
+                            },
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 10.dp)
-                                .border(1.dp, if (isOwn) Color(0xFFFFB74D) else SuccessGreen, RoundedCornerShape(14.dp))
+                                .border(
+                                    1.dp,
+                                    when {
+                                        isOwn -> Color(0xFFFFB74D)
+                                        resolvedRealName != null -> SuccessGreen
+                                        else -> BrandPurple
+                                    },
+                                    RoundedCornerShape(14.dp),
+                                )
                                 .clickable {
                                     if (isOwn) {
                                         onOwnContactError()
                                     } else {
-                                        val verified = autoVerifiedName ?: UpiUtils.resolveVerifiedName(digitsOnly)
-                                        onOpenContactPay(digitsOnly, verified, resolvedUpi)
+                                        onOpenContactPay(digitsOnly, resolvedRealName ?: "UPI User (${digitsOnly.takeLast(4)})", resolvedUpi)
                                     }
                                 }
                                 .testTag("verified_number_result_card"),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (verifyingNumber) {
-                                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = BrandPurple)
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text("Verifying bank name & UPI app for +91 $digitsOnly...", style = MaterialTheme.typography.bodyMedium)
-                                } else {
-                                    UserAvatar(
-                                        name = autoVerifiedName ?: digitsOnly,
-                                        photoUri = null,
-                                        size = 46.dp,
-                                        backgroundColor = if (isOwn) Color(0xFF9E6B1E) else Color(UpiUtils.pickAvatarColor(autoVerifiedName ?: digitsOnly)),
-                                        showUpiBadge = true,
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text(
-                                                text = if (isOwn) "${profile.displayName} (You)" else (autoVerifiedName ?: ""),
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                                color = TextPrimary,
-                                                modifier = Modifier.weight(1f, fill = false),
-                                            )
-                                            if (!isOwn) {
-                                                UpiAppBadge(appInfo = appInfo, compact = true)
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (verifyingNumber) {
+                                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = BrandPurple)
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text("Checking phone contacts for +91 $digitsOnly...", style = MaterialTheme.typography.bodyMedium)
+                                    } else {
+                                        UserAvatar(
+                                            name = resolvedRealName ?: digitsOnly,
+                                            photoUri = null,
+                                            size = 46.dp,
+                                            backgroundColor = if (isOwn) Color(0xFF9E6B1E) else Color(UpiUtils.pickAvatarColor(resolvedRealName ?: digitsOnly)),
+                                            showUpiBadge = resolvedRealName != null,
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Text(
+                                                    text = displayTitle,
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                                    color = TextPrimary,
+                                                    modifier = Modifier.weight(1f, fill = false),
+                                                )
+                                                if (!isOwn && resolvedRealName != null) {
+                                                    UpiAppBadge(appInfo = appInfo, compact = true)
+                                                }
+                                            }
+                                            Text("+91 $digitsOnly • $resolvedUpi", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                            when {
+                                                isOwn -> Text(
+                                                    stringResource(R.string.error_own_number),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(0xFFE65100),
+                                                )
+                                                resolvedRealName != null -> Text(
+                                                    text = "✓ ${resolvedSourceLabel ?: "Real Contact"}",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = SuccessGreen,
+                                                )
+                                                else -> Text(
+                                                    text = "Live bank owner name needs an authorized NPCI/UPI API",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = TextSecondary,
+                                                )
                                             }
                                         }
-                                        Text("+91 $digitsOnly • $resolvedUpi", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                                        if (isOwn) {
-                                            Text(
-                                                stringResource(R.string.error_own_number),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = Color(0xFFE65100),
-                                            )
-                                        } else {
-                                            VerifiedBadgeRow(autoVerifiedName ?: "")
-                                        }
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                                     }
-                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                                }
+                                if (!isOwn && resolvedRealName == null && !contactsGranted) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = { contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.fillMaxWidth().height(40.dp),
+                                    ) {
+                                        Text("Sync Phone Contacts for Real Names", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandPurple)
+                                    }
                                 }
                             }
                         }
@@ -363,9 +418,18 @@ private fun EnterMobileNumberFullScreen(
     onDismiss: () -> Unit,
     onProceed: (mobile: String, verifiedName: String, upiId: String) -> Unit,
 ) {
+    val context = LocalContext.current
     var number by remember { mutableStateOf("") }
+    var customPayeeName by remember { mutableStateOf("") }
     var verifying by remember { mutableStateOf(false) }
-    var verifiedName by remember { mutableStateOf<String?>(null) }
+    var foundRealName by remember { mutableStateOf<String?>(null) }
+    var foundSourceLabel by remember { mutableStateOf<String?>(null) }
+    var contactsGranted by remember { mutableStateOf(UpiUtils.hasContactsPermission(context)) }
+    val contactsPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        contactsGranted = granted
+    }
     val focusRequester = remember { FocusRequester() }
     val upiApp = remember(number) {
         if (number.length == 10) UpiUtils.resolveUpiApp(number) else null
@@ -382,16 +446,29 @@ private fun EnterMobileNumberFullScreen(
         runCatching { focusRequester.requestFocus() }
     }
 
-    LaunchedEffect(number) {
+    LaunchedEffect(number, contactsGranted, contacts) {
         if (number.length == 10) {
             verifying = true
-            verifiedName = null
-            delay(220L)
-            verifiedName = UpiUtils.resolveVerifiedName(number)
+            val dbMatch = contacts.firstOrNull { UpiUtils.cleanMobile(it.mobileNumber) == number }
+            if (dbMatch != null) {
+                foundRealName = dbMatch.displayName
+                foundSourceLabel = "Saved Contact"
+            } else {
+                val phoneName = if (contactsGranted) UpiUtils.lookupPhoneContactName(context, number) else null
+                if (!phoneName.isNullOrBlank()) {
+                    foundRealName = phoneName
+                    foundSourceLabel = "From Phone Contacts"
+                } else {
+                    foundRealName = null
+                    foundSourceLabel = null
+                }
+            }
             verifying = false
         } else {
             verifying = false
-            verifiedName = null
+            foundRealName = null
+            foundSourceLabel = null
+            customPayeeName = ""
         }
     }
 
@@ -495,83 +572,124 @@ private fun EnterMobileNumberFullScreen(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    "Fetching bank verified name & UPI app...",
+                                    "Checking saved & phone contacts...",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = TextPrimary,
                                 )
                             }
                         }
                     }
-                } else if (verifiedName != null && number.length == 10) {
+                } else if (number.length == 10) {
                     val isOwn = number == ownMobile
                     val appInfo = upiApp ?: UpiUtils.resolveUpiApp(number)
                     val resolvedUpi = "$number@${appInfo.handle}"
+                    val effectiveName = when {
+                        !foundRealName.isNullOrBlank() -> foundRealName!!
+                        customPayeeName.isNotBlank() -> customPayeeName.trim()
+                        else -> "UPI User (${number.takeLast(4)})"
+                    }
                     item {
                         Surface(
-                            color = if (isOwn) Color(0xFFFFF3E0) else SuccessGreenBg,
+                            color = when {
+                                isOwn -> Color(0xFFFFF3E0)
+                                foundRealName != null -> SuccessGreenBg
+                                else -> BrandPurpleLight
+                            },
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .border(
                                     1.2.dp,
-                                    if (isOwn) Color(0xFFFFB74D) else SuccessGreen,
+                                    when {
+                                        isOwn -> Color(0xFFFFB74D)
+                                        foundRealName != null -> SuccessGreen
+                                        else -> BrandPurple
+                                    },
                                     RoundedCornerShape(16.dp),
                                 )
-                                .clickable {
-                                    onProceed(number, verifiedName!!, resolvedUpi)
-                                }
                                 .testTag("new_mobile_verified_card"),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                UserAvatar(
-                                    name = verifiedName!!,
-                                    photoUri = null,
-                                    size = 50.dp,
-                                    backgroundColor = Color(UpiUtils.pickAvatarColor(verifiedName!!)),
-                                    showUpiBadge = !isOwn,
-                                )
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    UserAvatar(
+                                        name = effectiveName,
+                                        photoUri = null,
+                                        size = 50.dp,
+                                        backgroundColor = Color(UpiUtils.pickAvatarColor(effectiveName)),
+                                        showUpiBadge = !isOwn && foundRealName != null,
+                                    )
+                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
                                     ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                text = if (isOwn) "$effectiveName (You)" else if (foundRealName != null) foundRealName!! else "Not in your contacts",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                                color = TextPrimary,
+                                            )
+                                            if (!isOwn && foundRealName != null) {
+                                                UpiAppBadge(appInfo = appInfo, compact = true)
+                                            }
+                                        }
                                         Text(
-                                            text = if (isOwn) "$verifiedName (You)" else verifiedName!!,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                            color = TextPrimary,
+                                            text = "+91 $number • $resolvedUpi",
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
+                                            color = TextSecondary,
                                         )
-                                        if (!isOwn) {
-                                            UpiAppBadge(appInfo = appInfo, compact = true)
+                                        when {
+                                            isOwn -> Text(
+                                                stringResource(R.string.error_own_number),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFFE65100),
+                                            )
+                                            foundRealName != null -> Text(
+                                                text = "✓ ${foundSourceLabel ?: "Real Contact"}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = SuccessGreen,
+                                            )
+                                            else -> Text(
+                                                text = "Real unknown bank name requires an authorized NPCI/UPI API. No fake name is generated.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TextSecondary,
+                                            )
                                         }
                                     }
-                                    Text(
-                                        text = "+91 $number • $resolvedUpi",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
-                                        color = TextSecondary,
-                                    )
-                                    if (isOwn) {
-                                        Text(
-                                            stringResource(R.string.error_own_number),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFFE65100),
-                                        )
-                                    } else {
-                                        VerifiedBadgeRow(verifiedName!!)
+                                }
+                                if (!isOwn && foundRealName == null) {
+                                    if (!contactsGranted) {
+                                        OutlinedButton(
+                                            onClick = { contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS) },
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth().height(44.dp),
+                                        ) {
+                                            Text("Allow Phone Contacts Lookup", fontWeight = FontWeight.Bold, color = BrandPurple)
+                                        }
                                     }
+                                    OutlinedTextField(
+                                        value = customPayeeName,
+                                        onValueChange = { customPayeeName = it.take(40) },
+                                        label = { Text("Enter recipient name (optional)") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            unfocusedContainerColor = SurfaceWhite,
+                                            focusedContainerColor = SurfaceWhite,
+                                            focusedBorderColor = BrandPurple,
+                                        ),
+                                        modifier = Modifier.fillMaxWidth().testTag("new_mobile_custom_name_input"),
+                                    )
                                 }
                             }
                         }
                         if (!isOwn) {
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
-                                onClick = { onProceed(number, verifiedName!!, resolvedUpi) },
+                                onClick = { onProceed(number, effectiveName, resolvedUpi) },
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandPurple),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier

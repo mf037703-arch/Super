@@ -405,6 +405,7 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
 
                 composable<AddBankRoute> {
                     AddBankScreen(
+                        initialMobile = profile.mobileNumber,
                         onBack = { navController.popBackStack() },
                         onHelp = onHelp,
                         onLinkBank = { bankItem, done -> vm.linkBank(bankItem, done) },
@@ -522,6 +523,7 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onBack = { navController.popBackStack() },
                         onHelp = onHelp,
                         onShowMessage = { vm.emitToast(it) },
+                        onStartPayment = { vm.startPayment(it) },
                     )
                 }
 
