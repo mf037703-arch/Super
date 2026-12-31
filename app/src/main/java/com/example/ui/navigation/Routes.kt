@@ -22,8 +22,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class SelectPlanRoute(val mobileNumber: String)
 @Serializable data object GooglePlayRoute
 @Serializable data object AppStoreRoute
-@Serializable data class GoldSavingsRoute(val initialMetal: String = "GOLD")
+@Serializable data class GoldSavingsRoute(val initialMetal: String = "GOLD", val mode: String = "DAILY")
 @Serializable data class LoansRoute(val initialType: String = "PERSONAL")
 @Serializable data class CreditCardsRoute(val selectedCardId: String = "axis_neo")
 @Serializable data class TravelRoute(val mode: String = "FLIGHTS")
+@Serializable data class InsuranceRoute(val initialType: String = "HEALTH")
+@Serializable data object BrandVouchersRoute
+@Serializable data object OfferZoneRoute
+@Serializable data object DeviceVerifyRoute
 @Serializable data class GenericServiceRoute(val title: String, val category: String, val defaultAmount: Double = 499.0)

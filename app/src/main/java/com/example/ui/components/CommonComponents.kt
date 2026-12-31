@@ -416,6 +416,7 @@ data class ServiceTileSpec(
     val badge: String? = null,
     val badgeColor: Color = OfferOrange,
     val bgTint: Color = SurfaceMuted,
+    val customIcon: (@Composable () -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
@@ -425,6 +426,7 @@ fun SectionGridCard(
     items: List<ServiceTileSpec>,
     promoText: String? = null,
     promoIcon: ImageVector? = null,
+    promoCustomIcon: (@Composable () -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
     headerAction: @Composable (() -> Unit)? = null,
 ) {
@@ -472,12 +474,16 @@ fun SectionGridCard(
                                     .background(item.bgTint),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.title,
-                                    tint = item.tint,
-                                    modifier = Modifier.size(26.dp),
-                                )
+                                if (item.customIcon != null) {
+                                    item.customIcon.invoke()
+                                } else {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = item.title,
+                                        tint = item.tint,
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                }
                             }
                             if (item.badge != null) {
                                 Box(
@@ -541,7 +547,9 @@ fun SectionGridCard(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                if (promoIcon != null) {
+                                if (promoCustomIcon != null) {
+                                    promoCustomIcon.invoke()
+                                } else if (promoIcon != null) {
                                     Icon(
                                         imageVector = promoIcon,
                                         contentDescription = null,

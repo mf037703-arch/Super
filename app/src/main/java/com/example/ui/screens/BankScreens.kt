@@ -51,10 +51,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stars
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -91,12 +93,14 @@ import com.example.data.UpiUtils
 import com.example.data.UserProfileEntity
 import com.example.ui.components.AnimatedSuccessCheck
 import com.example.ui.components.BankLogoBadge
+import com.example.ui.components.CreditLineUpiIcon
 import com.example.ui.components.GooglePlayTriangleIcon
 import com.example.ui.components.OrangePillProcessingLoader
 import com.example.ui.components.PercentGreenBadge
 import com.example.ui.components.PhonePayyTopBar
 import com.example.ui.components.RuPayCardIcon
 import com.example.ui.components.SbiCardTiltedArt
+import com.example.ui.components.UpiLiteNoteBoltIcon
 import com.example.ui.components.UpiLogoMark
 import com.example.ui.components.WalletRealIcon
 import com.example.ui.theme.BrandIndigoDark
@@ -314,6 +318,7 @@ private sealed interface BalanceCheckStage {
     data class Success(val bank: BankAccountEntity) : BalanceCheckStage
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckBalanceScreen(
     profile: UserProfileEntity,
@@ -321,6 +326,7 @@ fun CheckBalanceScreen(
     onBack: () -> Unit,
     onHelp: () -> Unit,
     onAddBank: () -> Unit,
+    onDeviceVerify: () -> Unit,
     onCreditCard: () -> Unit,
     onGoldSavings: () -> Unit,
     onGooglePlay: () -> Unit,
@@ -334,6 +340,7 @@ fun CheckBalanceScreen(
     var stage by remember { mutableStateOf<BalanceCheckStage>(BalanceCheckStage.Idle) }
     var editingBank by remember { mutableStateOf<BankAccountEntity?>(null) }
     var showChooseWallet by remember { mutableStateOf(false) }
+    var showAddPaymentSheet by remember { mutableStateOf(false) }
 
     // Keep displayed bank synced when user edits balance in Room
     LaunchedEffect(banks) {
@@ -528,13 +535,13 @@ fun CheckBalanceScreen(
                 HorizontalDivider(color = Color(0xFFF3F4F6))
             }
 
-            // Add UPI account row (Bank Account, UPI Lite & more)
+            // Add new payment method row (opens UPI Lite / Credit Line / Bank modal sheet)
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable(onClick = onAddBank)
+                        .clickable { showAddPaymentSheet = true }
                         .padding(vertical = 14.dp, horizontal = 4.dp)
                         .testTag("check_balance_add_upi_btn"),
                     verticalAlignment = Alignment.CenterVertically,
@@ -550,9 +557,9 @@ fun CheckBalanceScreen(
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Add UPI account", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = TextPrimary)
+                        Text("Add new payment method", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = TextPrimary)
                         Text(
-                            text = if (profile.upiLiteActivated) "UPI Lite Active • ₹${profile.upiLiteBalance.toInt()}" else "Bank Account, UPI Lite & more",
+                            text = if (profile.upiLiteActivated) "UPI Lite Active • ₹${profile.upiLiteBalance.toInt()}" else "UPI Lite, Credit Line & Bank Account",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (profile.upiLiteActivated) SuccessGreen else TextSecondary,
                         )
@@ -675,6 +682,114 @@ fun CheckBalanceScreen(
                 onActivateWallet()
             },
         )
+    }
+
+    // Add new payment method Modal Bottom Sheet (matching Screenshot_20261231-124329)
+    if (showAddPaymentSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showAddPaymentSheet = false },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 26.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Add new payment method",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = TextPrimary,
+                    )
+                    IconButton(onClick = { showAddPaymentSheet = false }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextPrimary)
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // UPI Lite Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            showAddPaymentSheet = false
+                            onActivateUpiLite()
+                        }
+                        .padding(vertical = 14.dp, horizontal = 4.dp)
+                        .testTag("sheet_upi_lite_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    UpiLiteNoteBoltIcon(size = 44.dp)
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("UPI Lite", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = TextPrimary)
+                        Text("Pin-less payments up to ₹1,000", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = TextSecondary)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF9CA3AF))
+                }
+                HorizontalDivider(color = Color(0xFFF3F4F6))
+
+                // Credit Line on UPI Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            showAddPaymentSheet = false
+                            onDeviceVerify()
+                        }
+                        .padding(vertical = 14.dp, horizontal = 4.dp)
+                        .testTag("sheet_credit_line_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CreditLineUpiIcon(size = 44.dp)
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Credit Line on UPI", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = TextPrimary)
+                        Text("Instant credit backed by your bank", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = TextSecondary)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF9CA3AF))
+                }
+                HorizontalDivider(color = Color(0xFFF3F4F6))
+
+                // Bank Account Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            showAddPaymentSheet = false
+                            onAddBank()
+                        }
+                        .padding(vertical = 14.dp, horizontal = 4.dp)
+                        .testTag("sheet_add_bank_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(BrandPurpleLight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.AccountBalance, contentDescription = null, tint = BrandPurple, modifier = Modifier.size(24.dp))
+                    }
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Add Bank Account", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = TextPrimary)
+                        Text("Link savings or current UPI bank", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = TextSecondary)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF9CA3AF))
+                }
+            }
+        }
     }
 }
 

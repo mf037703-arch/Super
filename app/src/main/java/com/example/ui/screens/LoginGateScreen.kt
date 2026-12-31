@@ -7,9 +7,11 @@ import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
 import android.net.Uri
+import android.provider.Settings
 import android.view.Surface
 import android.view.TextureView
 import android.widget.Toast
+import java.util.UUID
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -81,6 +84,40 @@ import kotlin.math.roundToInt
 
 private const val ACCESS_KEY = "FaizanBoss"
 private const val TELEGRAM_KEY_URL = "https://t.me/+TDPlW2TkctNmNDA1"
+private const val PREFS_LICENSE = "phonepayy_license"
+private const val PREF_DEVICE_ID = "device_id"
+private const val PREF_BOUND_KEY = "bound_license_key"
+private const val PREF_BOUND_DEVICE = "bound_device_id"
+
+private val ALLOWED_LICENSE_KEYS = setOf(
+    ACCESS_KEY,
+    "KEY_11H3AGPYWR",
+    "KEY_8NUW30U8OR",
+    "KEY_GWQKACUI5O",
+    "KEY_IAFK54O3Z4",
+    "KEY_QG0BSEE7Y6",
+    "KEY_RVO2J99222",
+    "KEY_S2ILKGUPOD",
+    "KEY_WZEI1WIUPD",
+    "KEY_X0RH8RXLUJ",
+)
+
+private fun getOrCreateDeviceId(context: Context): String {
+    val prefs = context.getSharedPreferences(PREFS_LICENSE, Context.MODE_PRIVATE)
+    val androidId = try {
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+    } catch (_: Exception) {
+        null
+    }
+    if (!androidId.isNullOrBlank() && androidId != "9774d56d682e549c") {
+        return androidId
+    }
+    val cached = prefs.getString(PREF_DEVICE_ID, null)
+    if (!cached.isNullOrBlank()) return cached
+    val generated = "DEV-${UUID.randomUUID().toString().take(12).uppercase()}"
+    prefs.edit().putString(PREF_DEVICE_ID, generated).apply()
+    return generated
+}
 
 @Composable
 fun LoginGateScreen(
@@ -90,24 +127,52 @@ fun LoginGateScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
-    var keyInput by remember { mutableStateOf("") }
-    var loginFailed by remember { mutableStateOf(false) }
+    val licensePrefs = remember { context.getSharedPreferences(PREFS_LICENSE, Context.MODE_PRIVATE) }
+    val currentDeviceId = remember { getOrCreateDeviceId(context) }
+    val existingBoundKey = remember { licensePrefs.getString(PREF_BOUND_KEY, null) }
+    val existingBoundDevice = remember { licensePrefs.getString(PREF_BOUND_DEVICE, null) }
+
+    var keyInput by remember { mutableStateOf(existingBoundKey ?: "") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
     var isMuted by remember { mutableStateOf(false) }
     val shakeOffset = remember { Animatable(0f) }
 
+    val triggerFail: (String) -> Unit = { message ->
+        errorMessage = message
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val offsets = listOf(18f, -18f, 14f, -14f, 8f, -8f, 0f)
+            offsets.forEach { target ->
+                shakeOffset.animateTo(target, tween(45))
+            }
+        }
+    }
+
     val attemptLogin: () -> Unit = {
         keyboardController?.hide()
-        if (keyInput.trim() == ACCESS_KEY) {
-            loginFailed = false
-            onLoginSuccess()
-        } else {
-            loginFailed = true
-            Toast.makeText(context, "Login failed", Toast.LENGTH_SHORT).show()
-            scope.launch {
-                val offsets = listOf(18f, -18f, 14f, -14f, 8f, -8f, 0f)
-                offsets.forEach { target ->
-                    shakeOffset.animateTo(target, tween(45))
+        val entered = keyInput.trim()
+        val matchedKey = ALLOWED_LICENSE_KEYS.firstOrNull {
+            it == entered || (it != ACCESS_KEY && it.equals(entered, ignoreCase = true))
+        }
+        when {
+            matchedKey == null -> {
+                triggerFail("Login failed")
+            }
+            existingBoundDevice != null && existingBoundDevice != currentDeviceId -> {
+                triggerFail("Key locked to another device")
+            }
+            existingBoundKey != null && existingBoundKey != matchedKey && matchedKey != ACCESS_KEY -> {
+                triggerFail("Device already bound to another key")
+            }
+            else -> {
+                if (matchedKey != ACCESS_KEY) {
+                    licensePrefs.edit()
+                        .putString(PREF_BOUND_KEY, matchedKey)
+                        .putString(PREF_BOUND_DEVICE, currentDeviceId)
+                        .apply()
                 }
+                errorMessage = null
+                onLoginSuccess()
             }
         }
     }
@@ -117,7 +182,7 @@ fun LoginGateScreen(
         val pasted = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()?.trim().orEmpty()
         if (pasted.isNotEmpty()) {
             keyInput = pasted
-            loginFailed = false
+            errorMessage = null
         } else {
             Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
         }
@@ -229,7 +294,7 @@ fun LoginGateScreen(
                             value = keyInput,
                             onValueChange = {
                                 keyInput = it
-                                if (loginFailed) loginFailed = false
+                                if (errorMessage != null) errorMessage = null
                             },
                             singleLine = true,
                             textStyle = TextStyle(
@@ -262,28 +327,55 @@ fun LoginGateScreen(
                     }
                 }
 
-                // Subtle inline error banner on wrong key
+                // Subtle inline error banner on wrong or bound key
                 AnimatedVisibility(
-                    visible = loginFailed,
+                    visible = errorMessage != null,
                     enter = fadeIn(tween(180)),
                     exit = fadeOut(tween(140)),
                 ) {
                     Surface(
-                        color = Color(0xFFD32F2F).copy(alpha = 0.82f),
+                        color = Color(0xFFD32F2F).copy(alpha = 0.85f),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp),
                     ) {
                         Text(
-                            text = "Login failed",
+                            text = errorMessage.orEmpty(),
                             color = Color.White,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
-                                .padding(vertical = 6.dp)
+                                .padding(vertical = 6.dp, horizontal = 8.dp)
                                 .testTag("login_error_text"),
+                        )
+                    }
+                }
+
+                // 1-device lock indicator badge
+                if (existingBoundKey != null && existingBoundDevice == currentDeviceId) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFF16A34A).copy(alpha = 0.28f))
+                            .border(1.dp, Color(0xFF86EFAC).copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = Color(0xFFDCFCE7),
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = "1-Device Key Active • ${currentDeviceId.takeLast(6)}",
+                            color = Color(0xFFDCFCE7),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }

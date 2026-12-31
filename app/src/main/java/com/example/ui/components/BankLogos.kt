@@ -50,6 +50,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
+import coil.compose.AsyncImage
+import com.example.R
 import com.example.ui.theme.BrandPurple
 import kotlin.math.PI
 import kotlin.math.cos
@@ -549,46 +554,7 @@ private fun EmblemSealLogo(size: Dp, ringColor: Color, centerColor: Color, ringO
 
 @Composable
 private fun UpiLiteLogo(size: Dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        // Soft rounded white/tint badge with signature UPI Lite orange-green-purple lightning chevron mark
-        drawRoundRect(
-            color = Color(0xFFF3F4F8),
-            topLeft = Offset.Zero,
-            size = Size(w, h),
-            cornerRadius = CornerRadius(w * 0.28f),
-        )
-        // Left orange UPI chevron
-        val orangeArrow = Path().apply {
-            moveTo(w * 0.20f, h * 0.22f)
-            lineTo(w * 0.50f, h * 0.50f)
-            lineTo(w * 0.20f, h * 0.78f)
-            lineTo(w * 0.34f, h * 0.50f)
-            close()
-        }
-        drawPath(orangeArrow, Color(0xFFF37021))
-        // Right green UPI chevron
-        val greenArrow = Path().apply {
-            moveTo(w * 0.44f, h * 0.22f)
-            lineTo(w * 0.74f, h * 0.50f)
-            lineTo(w * 0.44f, h * 0.78f)
-            lineTo(w * 0.58f, h * 0.50f)
-            close()
-        }
-        drawPath(greenArrow, Color(0xFF008C45))
-        // Electric purple lightning bolt accent on right for "LITE"
-        val bolt = Path().apply {
-            moveTo(w * 0.80f, h * 0.14f)
-            lineTo(w * 0.66f, h * 0.48f)
-            lineTo(w * 0.76f, h * 0.48f)
-            lineTo(w * 0.68f, h * 0.86f)
-            lineTo(w * 0.90f, h * 0.42f)
-            lineTo(w * 0.79f, h * 0.42f)
-            close()
-        }
-        drawPath(bolt, Color(0xFF5F259F))
-    }
+    UpiLiteNoteBoltIcon(size = size)
 }
 
 @Composable
@@ -1339,84 +1305,37 @@ fun PokeBallIcon(size: Dp = 48.dp) {
  */
 @Composable
 fun BgmiEmblemIcon(size: Dp = 48.dp) {
-    Box(
+    val previewPainter = if (LocalInspectionMode.current) painterResource(R.drawable.img_bgmi_icon) else null
+    AsyncImage(
+        model = R.drawable.img_bgmi_icon,
+        contentDescription = "BGMI",
+        placeholder = previewPainter,
+        error = previewPainter,
+        contentScale = ContentScale.Crop,
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0369A1), Color(0xFF1E3A5F)))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = this.size.width
-            val h = this.size.height
-            // Helmet dome silhouette
-            drawCircle(color = Color(0xFF1F2937), radius = w * 0.25f, center = Offset(w * 0.50f, h * 0.42f))
-            // Visor sheen
-            drawRoundRect(
-                color = Color(0xFFFDE047),
-                topLeft = Offset(w * 0.33f, h * 0.38f),
-                size = Size(w * 0.34f, h * 0.08f),
-                cornerRadius = CornerRadius(4.dp.toPx()),
-            )
-            // Shoulders
-            drawArc(
-                color = Color(0xFF111827),
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = true,
-                topLeft = Offset(w * 0.18f, h * 0.62f),
-                size = Size(w * 0.64f, h * 0.56f),
-            )
-            // Gold badge bar
-            drawRoundRect(
-                color = Color(0xFFF59E0B),
-                topLeft = Offset(w * 0.16f, h * 0.66f),
-                size = Size(w * 0.68f, h * 0.19f),
-                cornerRadius = CornerRadius(3.dp.toPx()),
-            )
-        }
-        Text(
-            text = "BGMI",
-            color = Color(0xFF111827),
-            fontSize = 8.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            letterSpacing = 0.2.sp,
-        )
-    }
+            .border(1.dp, Color(0xFFE5E7EB), CircleShape),
+    )
 }
 
 /**
- * Crisp gold shield emblem for Clash of Clans row.
+ * Realistic Clash of Clans barbarian warrior icon.
  */
 @Composable
 fun ClashEmblemIcon(size: Dp = 48.dp) {
-    Box(
+    val previewPainter = if (LocalInspectionMode.current) painterResource(R.drawable.img_coc_icon) else null
+    AsyncImage(
+        model = R.drawable.img_coc_icon,
+        contentDescription = "Clash of Clans",
+        placeholder = previewPainter,
+        error = previewPainter,
+        contentScale = ContentScale.Crop,
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Color(0xFFFDE68A), Color(0xFFD97706), Color(0xFF78350F)))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.size(size * 0.68f)) {
-            val w = this.size.width
-            val h = this.size.height
-            val shield = Path().apply {
-                moveTo(w * 0.50f, h * 0.08f)
-                lineTo(w * 0.88f, h * 0.24f)
-                lineTo(w * 0.80f, h * 0.72f)
-                lineTo(w * 0.50f, h * 0.94f)
-                lineTo(w * 0.20f, h * 0.72f)
-                lineTo(w * 0.12f, h * 0.24f)
-                close()
-            }
-            drawPath(shield, Color(0xFF1F2937))
-            drawPath(shield, Color(0xFFFDE047), style = Stroke(width = w * 0.08f, join = StrokeJoin.Round))
-            // Crossed golden swords accent
-            drawLine(Color(0xFFFBBF24), Offset(w * 0.30f, h * 0.32f), Offset(w * 0.70f, h * 0.70f), strokeWidth = w * 0.09f, cap = StrokeCap.Round)
-            drawLine(Color(0xFFFBBF24), Offset(w * 0.70f, h * 0.32f), Offset(w * 0.30f, h * 0.70f), strokeWidth = w * 0.09f, cap = StrokeCap.Round)
-        }
-    }
+            .border(1.dp, Color(0xFFE5E7EB), CircleShape),
+    )
 }
 
 /**

@@ -53,16 +53,20 @@ import com.example.ui.components.RealQrCodeCard
 import com.example.ui.navigation.AddBankRoute
 import com.example.ui.navigation.AlertsRoute
 import com.example.ui.navigation.AppStoreRoute
+import com.example.ui.navigation.BrandVouchersRoute
 import com.example.ui.navigation.CheckBalanceRoute
 import com.example.ui.navigation.ContactPayRoute
 import com.example.ui.navigation.CreditCardsRoute
+import com.example.ui.navigation.DeviceVerifyRoute
 import com.example.ui.navigation.GenericServiceRoute
 import com.example.ui.navigation.GoldSavingsRoute
 import com.example.ui.navigation.GooglePlayRoute
 import com.example.ui.navigation.HistoryRoute
 import com.example.ui.navigation.HomeRoute
+import com.example.ui.navigation.InsuranceRoute
 import com.example.ui.navigation.LoansRoute
 import com.example.ui.navigation.MobileRechargeRoute
+import com.example.ui.navigation.OfferZoneRoute
 import com.example.ui.navigation.ProfileRoute
 import com.example.ui.navigation.QrScannerRoute
 import com.example.ui.navigation.RechargeHubRoute
@@ -74,17 +78,21 @@ import com.example.ui.navigation.TravelRoute
 import com.example.ui.screens.AddBankScreen
 import com.example.ui.screens.AlertsScreen
 import com.example.ui.screens.AppStoreScreen
+import com.example.ui.screens.BrandVouchersScreen
 import com.example.ui.screens.CheckBalanceScreen
 import com.example.ui.screens.ContactChatPayScreen
 import com.example.ui.screens.CreditCardsScreen
+import com.example.ui.screens.DeviceVerifyScreen
 import com.example.ui.screens.GenericServiceScreen
 import com.example.ui.screens.GoldSavingsScreen
 import com.example.ui.screens.GooglePlayScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.InsuranceScreen
 import com.example.ui.screens.LoansScreen
 import com.example.ui.screens.LoginGateScreen
 import com.example.ui.screens.MobileRechargeScreen
+import com.example.ui.screens.OfferZoneScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QrScannerScreen
 import com.example.ui.screens.RechargeHubScreen
@@ -228,10 +236,13 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onMobileRecharge = { navController.navigate(MobileRechargeRoute) },
                         onRechargeHub = { navController.navigate(RechargeHubRoute) },
                         onGooglePlay = { navController.navigate(GooglePlayRoute) },
-                        onGoldSavings = { metal -> navController.navigate(GoldSavingsRoute(metal)) },
+                        onGoldSavings = { metal, mode -> navController.navigate(GoldSavingsRoute(metal, mode)) },
                         onLoans = { type -> navController.navigate(LoansRoute(type)) },
                         onCreditCard = { id -> navController.navigate(CreditCardsRoute(id)) },
                         onTravel = { mode -> navController.navigate(TravelRoute(mode)) },
+                        onInsurance = { type -> navController.navigate(InsuranceRoute(type)) },
+                        onBrandVouchers = { navController.navigate(BrandVouchersRoute) },
+                        onOfferZone = { navController.navigate(OfferZoneRoute) },
                         onGenericService = { title, cat, amt ->
                             navController.navigate(GenericServiceRoute(title, cat, amt))
                         },
@@ -257,7 +268,7 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onToMobile = { navController.navigate(ToMobileRoute) },
                         onTravel = { mode -> navController.navigate(TravelRoute(mode)) },
                         onCreditCards = { navController.navigate(CreditCardsRoute("axis_neo")) },
-                        onGoldSavings = { navController.navigate(GoldSavingsRoute("GOLD")) },
+                        onGoldSavings = { navController.navigate(GoldSavingsRoute("GOLD", "BUY")) },
                     )
                 }
 
@@ -408,8 +419,9 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onBack = { navController.popBackStack() },
                         onHelp = onHelp,
                         onAddBank = { navController.navigate(AddBankRoute) },
+                        onDeviceVerify = { navController.navigate(DeviceVerifyRoute) },
                         onCreditCard = { navController.navigate(CreditCardsRoute("phonepayy_sbi")) },
-                        onGoldSavings = { navController.navigate(GoldSavingsRoute("GOLD")) },
+                        onGoldSavings = { navController.navigate(GoldSavingsRoute("GOLD", "BUY")) },
                         onGooglePlay = { navController.navigate(GooglePlayRoute) },
                         onMobileRecharge = { navController.navigate(MobileRechargeRoute) },
                         onActivateWallet = { vm.activateWallet() },
@@ -475,6 +487,7 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                     val route = entry.toRoute<GoldSavingsRoute>()
                     GoldSavingsScreen(
                         initialMetal = route.initialMetal,
+                        initialMode = route.mode,
                         profile = profile,
                         onBack = { navController.popBackStack() },
                         onHelp = onHelp,
@@ -509,6 +522,44 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onBack = { navController.popBackStack() },
                         onHelp = onHelp,
                         onShowMessage = { vm.emitToast(it) },
+                    )
+                }
+
+                composable<InsuranceRoute> { entry ->
+                    val route = entry.toRoute<InsuranceRoute>()
+                    InsuranceScreen(
+                        initialType = route.initialType,
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onStartPayment = { vm.startPayment(it) },
+                        onShowMessage = { vm.emitToast(it) },
+                    )
+                }
+
+                composable<BrandVouchersRoute> {
+                    BrandVouchersScreen(
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onStartPayment = { vm.startPayment(it) },
+                    )
+                }
+
+                composable<OfferZoneRoute> {
+                    OfferZoneScreen(
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onShowMessage = { vm.emitToast(it) },
+                    )
+                }
+
+                composable<DeviceVerifyRoute> {
+                    DeviceVerifyScreen(
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onVerifiedDone = {
+                            vm.emitToast("Device verified for PhonePayy UPI!")
+                            navController.popBackStack()
+                        },
                     )
                 }
 

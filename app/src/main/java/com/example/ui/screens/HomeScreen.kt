@@ -94,10 +94,15 @@ import com.example.data.BankAccountEntity
 import com.example.data.CatalogData
 import com.example.data.UserProfileEntity
 import com.example.ui.components.BankLogoBadge
+import com.example.ui.components.ElectricityBulbIcon
+import com.example.ui.components.JioSimCardIcon
+import com.example.ui.components.LoanRepaymentBagIcon
 import com.example.ui.components.MoneyTransferBalanceIcon
 import com.example.ui.components.MoneyTransferBankIcon
 import com.example.ui.components.MoneyTransferMobileIcon
 import com.example.ui.components.MoneyTransferWalletIcon
+import com.example.ui.components.RechargeMobileBoltIcon
+import com.example.ui.components.RentHouseIcon
 import com.example.ui.components.SectionGridCard
 import com.example.ui.components.ServiceTileSpec
 import com.example.ui.components.UserAvatar
@@ -132,10 +137,13 @@ fun HomeScreen(
     onMobileRecharge: () -> Unit,
     onRechargeHub: () -> Unit,
     onGooglePlay: () -> Unit,
-    onGoldSavings: (String) -> Unit,
+    onGoldSavings: (String, String) -> Unit,
     onLoans: (String) -> Unit,
     onCreditCard: (String) -> Unit,
     onTravel: (String) -> Unit,
+    onInsurance: (String) -> Unit,
+    onBrandVouchers: () -> Unit,
+    onOfferZone: () -> Unit,
     onGenericService: (String, String, Double) -> Unit,
     onActivateUpiLite: () -> Unit,
     onShowMyQr: () -> Unit,
@@ -164,7 +172,7 @@ fun HomeScreen(
                 onProfileClick = onProfileClick,
                 onHelpClick = onHelpClick,
                 onAddBank = onAddBank,
-                onGoldClick = { onGoldSavings("GOLD") },
+                onGoldClick = { onGoldSavings("GOLD", "DAILY") },
                 onGooglePlayClick = onGooglePlay,
                 onRechargeClick = onMobileRecharge,
             )
@@ -257,7 +265,7 @@ fun HomeScreen(
             }
         }
 
-        // Quick horizontal offer pills
+        // Quick horizontal offer pills matching Screenshot_20261231-124211
         item {
             Row(
                 modifier = Modifier
@@ -266,25 +274,25 @@ fun HomeScreen(
                     .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                QuickOfferPill("Get 4 free Lounge Access", Icons.Filled.CreditCard) { onCreditCard("phonepayy_sbi") }
+                QuickOfferPill("Daily Mutual Fund SIP @ ₹10", Icons.Filled.TrendingUp) { onGenericService("Daily Mutual Fund SIP", "INVEST", 10.0) }
+                QuickOfferPill("Buy 24K Gold", Icons.Filled.Savings) { onGoldSavings("GOLD", "BUY") }
                 QuickOfferPill("10%* off on Travel Booking", Icons.Filled.Flight) { onTravel("FLIGHTS") }
-                QuickOfferPill("Daily Mutual Fund SIP ₹10", Icons.Filled.TrendingUp) { onGenericService("Daily Mutual Fund SIP", "INVEST", 10.0) }
                 QuickOfferPill("Instant Play Redeem Codes", Icons.Filled.PlayArrow) { onGooglePlay() }
             }
         }
 
-        // Recharge & Bills
+        // Recharge & Bills with crisp colored icons & red SIM icon matching Screenshot_20261231-124211
         item {
             SectionGridCard(
                 title = "Recharge & Bills",
                 items = listOf(
-                    ServiceTileSpec("Mobile\nRecharge", Icons.Filled.PhoneAndroid, Color(0xFF1565C0), bgTint = Color(0xFFEFF5FF), onClick = onMobileRecharge),
-                    ServiceTileSpec("Rent via\nCredit Card", Icons.Filled.Home, Color(0xFFD84315), bgTint = Color(0xFFFFF3EE), onClick = { onGenericService("Rent Payment", "BILL", 5000.0) }),
-                    ServiceTileSpec("Electricity\nBill", Icons.Filled.Lightbulb, Color(0xFFF59E0B), bgTint = Color(0xFFFFFBEB), onClick = { onGenericService("Electricity Bill", "BILL", 850.0) }),
-                    ServiceTileSpec("Loan\nRepayment", Icons.Filled.Money, Color(0xFF7C3AED), bgTint = BrandPurpleLight, onClick = { onGenericService("Loan Repayment", "BILL", 2400.0) }),
+                    ServiceTileSpec("Mobile\nRecharge", Icons.Filled.PhoneAndroid, Color(0xFF1565C0), bgTint = Color(0xFFF3F4F6), customIcon = { RechargeMobileBoltIcon(34.dp) }, onClick = onMobileRecharge),
+                    ServiceTileSpec("Rent via\nCredit Card", Icons.Filled.Home, Color(0xFFD84315), bgTint = Color(0xFFF3F4F6), customIcon = { RentHouseIcon(34.dp) }, onClick = { onGenericService("Rent Payment", "BILL", 5000.0) }),
+                    ServiceTileSpec("Electricity\nBill", Icons.Filled.Lightbulb, Color(0xFFF59E0B), bgTint = Color(0xFFF3F4F6), customIcon = { ElectricityBulbIcon(34.dp) }, onClick = { onGenericService("Electricity Bill", "BILL", 850.0) }),
+                    ServiceTileSpec("Loan\nRepayment", Icons.Filled.Money, Color(0xFF7C3AED), bgTint = Color(0xFFF3F4F6), customIcon = { LoanRepaymentBagIcon(34.dp) }, onClick = { onGenericService("Loan Repayment", "BILL", 2400.0) }),
                 ),
                 promoText = "Get Jio SIM delivered – FREE",
-                promoIcon = Icons.Filled.PhoneAndroid,
+                promoCustomIcon = { JioSimCardIcon(28.dp) },
                 onMoreClick = onRechargeHub,
             )
         }
@@ -310,14 +318,14 @@ fun HomeScreen(
             SectionGridCard(
                 title = "Gold, Silver & Platinum",
                 items = listOf(
-                    ServiceTileSpec("Daily Gold\nwith ₹10", Icons.Filled.Savings, GoldAccent, bgTint = Color(0xFFFFFBEB), onClick = { onGoldSavings("GOLD") }),
-                    ServiceTileSpec("Buy\nGold", Icons.Filled.MonetizationOn, Color(0xFFD97706), bgTint = Color(0xFFFEF3C7), onClick = { onGoldSavings("GOLD") }),
-                    ServiceTileSpec("Daily Silver\nwith ₹10", Icons.Filled.Savings, Color(0xFF64748B), bgTint = Color(0xFFF1F5F9), onClick = { onGoldSavings("SILVER") }),
-                    ServiceTileSpec("Buy\nSilver", Icons.Filled.AutoAwesome, Color(0xFF475569), bgTint = Color(0xFFE2E8F0), onClick = { onGoldSavings("SILVER") }),
+                    ServiceTileSpec("Daily Gold\nwith ₹10", Icons.Filled.Savings, GoldAccent, bgTint = Color(0xFFFFFBEB), onClick = { onGoldSavings("GOLD", "DAILY") }),
+                    ServiceTileSpec("Buy\nGold", Icons.Filled.MonetizationOn, Color(0xFFD97706), bgTint = Color(0xFFFEF3C7), onClick = { onGoldSavings("GOLD", "BUY") }),
+                    ServiceTileSpec("Daily Silver\nwith ₹10", Icons.Filled.Savings, Color(0xFF64748B), bgTint = Color(0xFFF1F5F9), onClick = { onGoldSavings("SILVER", "DAILY") }),
+                    ServiceTileSpec("Buy\nSilver", Icons.Filled.AutoAwesome, Color(0xFF475569), bgTint = Color(0xFFE2E8F0), onClick = { onGoldSavings("SILVER", "BUY") }),
                 ),
                 promoText = "Save in pure Platinum daily",
                 promoIcon = Icons.Filled.CheckCircle,
-                onMoreClick = { onGoldSavings("GOLD") },
+                onMoreClick = { onGoldSavings("GOLD", "BUY") },
             )
         }
 
@@ -399,19 +407,19 @@ fun HomeScreen(
             }
         }
 
-        // Insurance
+        // Insurance (dedicated Bike, Car, Health, Life screens!)
         item {
             SectionGridCard(
                 title = "Insurance",
                 items = listOf(
-                    ServiceTileSpec("Bike", Icons.Filled.TwoWheeler, Color(0xFF7C3AED), bgTint = BrandPurpleLight, onClick = { onGenericService("Bike Insurance", "BILL", 699.0) }),
-                    ServiceTileSpec("Car", Icons.Filled.DirectionsCar, Color(0xFF0284C7), bgTint = Color(0xFFEFF6FF), onClick = { onGenericService("Car Insurance", "BILL", 3499.0) }),
-                    ServiceTileSpec("Health", Icons.Filled.MedicalServices, Color(0xFFE11D48), badge = "25% Off*", badgeColor = BrandPurple, bgTint = Color(0xFFFFF1F2), onClick = { onGenericService("Health Insurance", "BILL", 1999.0) }),
-                    ServiceTileSpec("Life", Icons.Filled.HealthAndSafety, SuccessGreen, bgTint = Color(0xFFECFDF5), onClick = { onGenericService("Term Life Insurance", "BILL", 1299.0) }),
+                    ServiceTileSpec("Bike", Icons.Filled.TwoWheeler, Color(0xFF7C3AED), bgTint = BrandPurpleLight, onClick = { onInsurance("BIKE") }),
+                    ServiceTileSpec("Car", Icons.Filled.DirectionsCar, Color(0xFF0284C7), bgTint = Color(0xFFEFF6FF), onClick = { onInsurance("CAR") }),
+                    ServiceTileSpec("Health", Icons.Filled.MedicalServices, Color(0xFFE11D48), badge = "25% Off*", badgeColor = BrandPurple, bgTint = Color(0xFFFFF1F2), onClick = { onInsurance("HEALTH") }),
+                    ServiceTileSpec("Life", Icons.Filled.HealthAndSafety, SuccessGreen, bgTint = Color(0xFFECFDF5), onClick = { onInsurance("LIFE") }),
                 ),
                 promoText = "₹50K Dengue cover at ₹59/mo",
                 promoIcon = Icons.Filled.VolunteerActivism,
-                onMoreClick = { onGenericService("Insurance Hub", "BILL", 59.0) },
+                onMoreClick = { onInsurance("HEALTH") },
             )
         }
 
@@ -575,10 +583,10 @@ fun HomeScreen(
                         verticalAlignment = Alignment.Top,
                     ) {
                         CustomOfferTile("Offer\nZone", { Icon(Icons.Filled.CardGiftcard, null, tint = Color(0xFF7C3AED), modifier = Modifier.size(26.dp)) }) {
-                            onGenericService("Offer Zone", "OFFER", 100.0)
+                            onOfferZone()
                         }
                         CustomOfferTile("Brand\nVouchers", { Icon(Icons.Filled.ConfirmationNumber, null, tint = Color(0xFF9333EA), modifier = Modifier.size(26.dp)) }) {
-                            onGenericService("Brand Vouchers", "OFFER", 250.0)
+                            onBrandVouchers()
                         }
                         CustomOfferTile("Subscrip-\ntions", { Icon(Icons.Filled.Subscriptions, null, tint = Color(0xFF0284C7), modifier = Modifier.size(26.dp)) }) {
                             onGenericService("Subscriptions", "BILL", 199.0)
