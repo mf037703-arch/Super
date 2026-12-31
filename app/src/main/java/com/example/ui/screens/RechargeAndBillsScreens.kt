@@ -104,6 +104,8 @@ fun RechargeHubScreen(
     onMobileRecharge: () -> Unit,
     onGooglePlay: () -> Unit,
     onAppStore: () -> Unit,
+    onOpenProviders: () -> Unit = {},
+    onBrandVouchers: () -> Unit = {},
     onGenericService: (String, String, Double) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(BackgroundSoft)) {
@@ -205,12 +207,77 @@ fun RechargeHubScreen(
             }
 
             item {
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Housing & Society", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            HubMiniTile("Society\nMaint.", Icons.Filled.AccountBalance, BrandPurple, Modifier.weight(1f)) { onGenericService("Society Maintenance", "BILL", 2500.0) }
+                            HubMiniTile("Municipal\nTax", Icons.Filled.ReceiptLong, Color(0xFF0284C7), Modifier.weight(1f)) { onGenericService("Municipal Tax", "BILL", 1800.0) }
+                            HubMiniTile("Rent\nPayment", Icons.Filled.CreditCard, Color(0xFFD84315), Modifier.weight(1f)) { onGenericService("House Rent", "BILL", 8000.0) }
+                            HubMiniTile("Browse\nBillers", Icons.Filled.Search, SuccessGreen, Modifier.weight(1f), testTag = "hub_select_providers") { onOpenProviders() }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Brand Vouchers", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                            Text("See all →", color = BrandPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onBrandVouchers))
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Uber" to Color(0xFF111827), "Flipkart" to Color(0xFF2874F0), "Amazon" to Color(0xFFFF9900), "Myntra" to Color(0xFFE11D48)).forEach { (brand, bg) ->
+                                Surface(
+                                    color = bg.copy(alpha = 0.1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f).clickable(onClick = onBrandVouchers),
+                                ) {
+                                    Text(brand, color = bg, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Surface(
+                    color = Color(0xFFEFF6FF),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clickable(onClick = onMobileRecharge),
+                ) {
+                    Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OperatorBadge("Jio", Color(0xFF0A2885))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Account found via SMS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D4ED8))
+                            Text("Jio Prepaid • Recharge due soon", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                        }
+                        Text("Recharge", color = BrandPurple, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                    }
+                }
+            }
+
+            item {
                 Text(
-                    "Powered by Bharat Connect",
-                    style = MaterialTheme.typography.labelLarge,
+                    "Powered by Bharat Connect • Tap to browse providers",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = Color(0xFF1E40AF),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenProviders)
+                        .padding(vertical = 10.dp),
                 )
             }
         }
@@ -356,6 +423,22 @@ fun MobileRechargeScreen(
                         Box(modifier = Modifier.size(34.dp).clip(CircleShape).background(BrandPurple), contentAlignment = Alignment.Center) {
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = Color(0xFFEFF6FF),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { onSelectNumber(profile.mobileNumber) },
+                ) {
+                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OperatorBadge("Jio", Color(0xFF0A2885))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Found Via SMS", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1D4ED8))
+                            Text("Jio Prepaid • Popular ₹299 pack ready", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = TextPrimary)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF1D4ED8))
                     }
                 }
             }

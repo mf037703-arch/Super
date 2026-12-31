@@ -98,8 +98,11 @@ fun ProfileScreen(
     onBack: () -> Unit,
     onHelp: () -> Unit,
     onAddBank: () -> Unit,
-    onCreditCards: () -> Unit,
+    onCreditCards: (String) -> Unit,
     onGooglePlay: () -> Unit,
+    onOpenFingerprint: () -> Unit = {},
+    onOpenWallet: () -> Unit = {},
+    onLogout: () -> Unit = {},
     onSaveProfile: (name: String, mobile: String, handle: String, customPrefix: String, photoUri: String?) -> Unit,
     onPickUserPhoto: (android.net.Uri) -> Unit,
     onToggleFingerprint: (Boolean) -> Unit,
@@ -110,6 +113,9 @@ fun ProfileScreen(
     var showEditDialog by remember { mutableStateOf(false) }
     var showQrDialog by remember { mutableStateOf(false) }
     var showUpiIdsDialog by remember { mutableStateOf(false) }
+    val bankQrPreview = if (androidx.compose.ui.platform.LocalInspectionMode.current) {
+        androidx.compose.ui.res.painterResource(com.example.R.drawable.img_add_bank_qr_3d)
+    } else null
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -252,17 +258,18 @@ fun ProfileScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (banks.isEmpty()) {
-                            Box(
+                            coil.compose.AsyncImage(
+                                model = com.example.R.drawable.img_add_bank_qr_3d,
+                                contentDescription = "Add bank account",
+                                placeholder = bankQrPreview,
+                                error = bankQrPreview,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(BrandPurpleLight),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(Icons.Filled.AccountBalance, contentDescription = null, tint = BrandPurple, modifier = Modifier.size(38.dp))
-                            }
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(22.dp)),
+                            )
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("Add bank account", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                            Text("Add bank account", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
                             Text("to show QR & receive money", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             Spacer(modifier = Modifier.height(14.dp))
                             Button(
@@ -345,9 +352,73 @@ fun ProfileScreen(
                 }
             }
 
-            // Financial tools rows
+            // Suggested for you horizontal strip
             item {
-                SettingsListRow("Credit Line on UPI", "Avail Credit from your bank", Icons.Filled.CreditCard) { onCreditCards() }
+                Text(
+                    "Suggested for you",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = TextPrimary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                androidx.compose.foundation.lazy.LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val suggestions = listOf(
+                        Triple("PhonePayy SBI\nCard", "Save ₹80K/yr*", Color(0xFF111827)) to { onCreditCards("phonepayy_sbi") },
+                        Triple("Try UPI\nCircle", "Share safely", Color(0xFF4C1D95)) to { onShowMessage("Add a bank account to invite family to UPI Circle") },
+                        Triple("Wish Credit\nCard", "100% Approval*", Color(0xFF6D28D9)) to { onCreditCards("wish_card") },
+                        Triple("Save your\ncard", "Quick checkout", Color(0xFF0F766E)) to { onCreditCards("phonepayy_hdfc") },
+                    )
+                    items(suggestions.size) { idx ->
+                        val (info, action) = suggestions[idx]
+                        Surface(
+                            color = info.third,
+                            shape = RoundedCornerShape(16.dp),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(134.dp)
+                                .height(86.dp)
+                                .clickable(onClick = action),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(info.first, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, lineHeight = 14.sp)
+                                Text(info.second, color = Color.White.copy(alpha = 0.78f), fontWeight = FontWeight.SemiBold, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            // Payment Methods section
+            item {
+                Text(
+                    "Payment Methods",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = TextPrimary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                SettingsListRow("Bank Accounts", if (banks.isEmpty()) "Link SBI, HDFC, PNB & more" else "${banks.size} linked account(s)", Icons.Filled.AccountBalance) { onAddBank() }
+                SettingsListRow("RuPay Credit Card", "Pay UPI merchants on credit", Icons.Filled.CreditCard) { onCreditCards("axis_neo") }
+                SettingsListRow("PhonePayy Wallet", if (profile.walletActivated) "Balance: ₹${profile.walletBalance.toInt()}" else "Activate instant wallet", Icons.Filled.Settings) { onOpenWallet() }
+                SettingsListRow("Credit Cards", "RuPay • VISA • Mastercard", Icons.Filled.CreditCard) { onCreditCards("phonepayy_hdfc") }
+                SettingsListRow("UPI Circle", "Let family pay securely", Icons.Filled.Security) { onShowMessage("Add a primary bank account to set up UPI Circle") }
+            }
+
+            // Payment Instruments section
+            item {
+                Text(
+                    "Payment Instruments",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = TextPrimary,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+                )
+                SettingsListRow("UPI Lite", if (profile.upiLiteActivated) "Active • ₹${profile.upiLiteBalance.toInt()}" else "PIN-free small payments", Icons.Filled.QrCode2) { onOpenWallet() }
+                SettingsListRow("Credit Line on UPI", "Avail credit from your bank", Icons.Filled.CreditCard) { onCreditCards("phonepayy_sbi") }
                 SettingsListRow("Debit Cards", "Manage your saved cards", Icons.Filled.CreditCard) { onShowMessage("Add a bank account to view linked debit cards") }
                 SettingsListRow("PhonePayy Gift Card", "Gift for your loved ones", Icons.Filled.CardGiftcard) { onGooglePlay() }
             }
@@ -382,13 +453,14 @@ fun ProfileScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clickable { onOpenFingerprint() }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SettingsIconCircle(Icons.Filled.Fingerprint, BrandPurple)
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Pay with Fingerprint", style = MaterialTheme.typography.titleSmall)
+                        Text("Pay with Fingerprint", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                         Text("Up to ₹10,000 without UPI PIN", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                     Switch(checked = profile.fingerprintEnabled, onCheckedChange = onToggleFingerprint)
@@ -406,7 +478,7 @@ fun ProfileScreen(
                     SettingsIconCircle(Icons.Filled.PhoneAndroid, TextPrimary)
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Shake to Scan", style = MaterialTheme.typography.titleSmall)
+                        Text("Shake to Scan", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                         Text("Open QR scanner by shaking phone", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                     Switch(checked = profile.shakeToScanEnabled, onCheckedChange = onToggleShake)
@@ -422,13 +494,14 @@ fun ProfileScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onShowMessage("Logged in locally as ${profile.displayName}") }
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                        .clickable { onLogout() }
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                        .testTag("profile_logout_btn"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Log out", tint = ErrorRed)
                     Spacer(modifier = Modifier.width(14.dp))
-                    Text("Log out", color = ErrorRed, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                    Text("Log out", color = ErrorRed, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
                 }
             }
         }

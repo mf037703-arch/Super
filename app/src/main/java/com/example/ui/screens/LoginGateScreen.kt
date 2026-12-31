@@ -88,6 +88,7 @@ private const val PREFS_LICENSE = "phonepayy_license"
 private const val PREF_DEVICE_ID = "device_id"
 private const val PREF_BOUND_KEY = "bound_license_key"
 private const val PREF_BOUND_DEVICE = "bound_device_id"
+private const val PREF_SAVED_KEY = "last_saved_license_key"
 
 private val ALLOWED_LICENSE_KEYS = setOf(
     ACCESS_KEY,
@@ -131,8 +132,9 @@ fun LoginGateScreen(
     val currentDeviceId = remember { getOrCreateDeviceId(context) }
     val existingBoundKey = remember { licensePrefs.getString(PREF_BOUND_KEY, null) }
     val existingBoundDevice = remember { licensePrefs.getString(PREF_BOUND_DEVICE, null) }
+    val savedKey = remember { licensePrefs.getString(PREF_SAVED_KEY, null) }
 
-    var keyInput by remember { mutableStateOf(existingBoundKey ?: "") }
+    var keyInput by remember { mutableStateOf(savedKey ?: existingBoundKey ?: "") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isMuted by remember { mutableStateOf(false) }
     val shakeOffset = remember { Animatable(0f) }
@@ -165,12 +167,13 @@ fun LoginGateScreen(
                 triggerFail("Device already bound to another key")
             }
             else -> {
+                val editor = licensePrefs.edit().putString(PREF_SAVED_KEY, matchedKey)
                 if (matchedKey != ACCESS_KEY) {
-                    licensePrefs.edit()
+                    editor
                         .putString(PREF_BOUND_KEY, matchedKey)
                         .putString(PREF_BOUND_DEVICE, currentDeviceId)
-                        .apply()
                 }
+                editor.apply()
                 errorMessage = null
                 onLoginSuccess()
             }
@@ -353,8 +356,9 @@ fun LoginGateScreen(
                     }
                 }
 
-                // 1-device lock indicator badge
-                if (existingBoundKey != null && existingBoundDevice == currentDeviceId) {
+                // Saved / 1-device lock indicator badge
+                if ((existingBoundKey != null && existingBoundDevice == currentDeviceId) || savedKey != null) {
+                    val isBound = existingBoundKey != null && existingBoundDevice == currentDeviceId
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -372,7 +376,11 @@ fun LoginGateScreen(
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
-                            text = "1-Device Key Active • ${currentDeviceId.takeLast(6)}",
+                            text = if (isBound) {
+                                "Saved • 1-Device Active • ${currentDeviceId.takeLast(6)}"
+                            } else {
+                                "Saved Key Ready • Tap LOGIN"
+                            },
                             color = Color(0xFFDCFCE7),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,

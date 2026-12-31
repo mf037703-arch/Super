@@ -399,7 +399,21 @@ fun GooglePlayScreen(
                                     "Google One" -> GoogleOneLogoIcon(size = 48.dp)
                                     "Clash of Clans" -> ClashEmblemIcon(size = 48.dp)
                                     "Pokemon Go" -> PokeBallIcon(size = 48.dp)
-                                    else -> GeminiStarBadgeIcon(size = 48.dp)
+                                    "Google Gemini" -> GeminiStarBadgeIcon(size = 48.dp)
+                                    else -> Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(addon.colorHex)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = addon.monogram,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 18.sp,
+                                        )
+                                    }
                                 }
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Column(modifier = Modifier.weight(1f)) {

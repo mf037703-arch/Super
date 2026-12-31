@@ -147,6 +147,10 @@ fun HomeScreen(
     onGenericService: (String, String, Double) -> Unit,
     onActivateUpiLite: () -> Unit,
     onShowMyQr: () -> Unit,
+    onMutualFundsHub: () -> Unit = {},
+    onFdRdHub: () -> Unit = {},
+    onTravelHub: () -> Unit = {},
+    onInsuranceHub: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(scrollToTopTrigger) {
@@ -407,7 +411,7 @@ fun HomeScreen(
             }
         }
 
-        // Insurance (dedicated Bike, Car, Health, Life screens!)
+        // Insurance (dedicated Bike, Car, Health, Life + full Insurance Hub!)
         item {
             SectionGridCard(
                 title = "Insurance",
@@ -419,7 +423,7 @@ fun HomeScreen(
                 ),
                 promoText = "₹50K Dengue cover at ₹59/mo",
                 promoIcon = Icons.Filled.VolunteerActivism,
-                onMoreClick = { onInsurance("HEALTH") },
+                onMoreClick = onInsuranceHub,
             )
         }
 
@@ -428,14 +432,14 @@ fun HomeScreen(
             SectionGridCard(
                 title = "Mutual Funds",
                 items = listOf(
-                    ServiceTileSpec("Best SIP\nFunds", Icons.Filled.TrendingUp, Color(0xFF1565C0), bgTint = Color(0xFFEFF6FF), onClick = { onGenericService("Best SIP Funds", "INVEST", 500.0) }),
-                    ServiceTileSpec("High\nGrowth", Icons.Filled.ShowChart, SuccessGreen, bgTint = Color(0xFFECFDF5), onClick = { onGenericService("High Growth Funds", "INVEST", 1000.0) }),
-                    ServiceTileSpec("Top New\nfunds", Icons.Filled.Savings, Color(0xFFB45309), bgTint = Color(0xFFFFFBEB), onClick = { onGenericService("New Fund Offers", "INVEST", 500.0) }),
-                    ServiceTileSpec("Daily SIP\nwith ₹10", Icons.Filled.CurrencyRupee, Color(0xFFC2185B), bgTint = Color(0xFFFDF2F8), onClick = { onGenericService("Daily SIP", "INVEST", 10.0) }),
+                    ServiceTileSpec("Best SIP\nFunds", Icons.Filled.TrendingUp, Color(0xFF1565C0), bgTint = Color(0xFFEFF6FF), onClick = onMutualFundsHub),
+                    ServiceTileSpec("High\nGrowth", Icons.Filled.ShowChart, SuccessGreen, bgTint = Color(0xFFECFDF5), onClick = onMutualFundsHub),
+                    ServiceTileSpec("Top New\nfunds", Icons.Filled.Savings, Color(0xFFB45309), bgTint = Color(0xFFFFFBEB), onClick = onMutualFundsHub),
+                    ServiceTileSpec("Daily SIP\nwith ₹10", Icons.Filled.CurrencyRupee, Color(0xFFC2185B), bgTint = Color(0xFFFDF2F8), onClick = onMutualFundsHub),
                 ),
                 promoText = "Start a SIP in 5 seconds",
                 promoIcon = Icons.Filled.ShowChart,
-                onMoreClick = { onGenericService("PhonePayy Invest", "INVEST", 100.0) },
+                onMoreClick = onMutualFundsHub,
             )
         }
 
@@ -444,14 +448,14 @@ fun HomeScreen(
             SectionGridCard(
                 title = "Deposits & Savings",
                 items = listOf(
-                    ServiceTileSpec("FD @ 8.25%", Icons.Filled.AccountBalance, Color(0xFF00897B), bgTint = Color(0xFFECFDF5), onClick = { onGenericService("Fixed Deposit @ 8.25%", "INVEST", 5000.0) }),
-                    ServiceTileSpec("Daily\nDeposit", Icons.Filled.Savings, Color(0xFF0284C7), badge = "New", badgeColor = Color(0xFF5B1B9A), bgTint = Color(0xFFEFF6FF), onClick = { onGenericService("Daily Deposit", "INVEST", 100.0) }),
-                    ServiceTileSpec("Monthly\nRD", Icons.Filled.MonetizationOn, Color(0xFF0E9F6E), bgTint = Color(0xFFECFDF5), onClick = { onGenericService("Monthly RD", "INVEST", 500.0) }),
-                    ServiceTileSpec("Tatkal NPS\nAccount", Icons.Filled.CheckCircle, Color(0xFF1D4ED8), bgTint = Color(0xFFEFF6FF), onClick = { onGenericService("Tatkal NPS Account", "INVEST", 1000.0) }),
+                    ServiceTileSpec("FD @ 8.25%", Icons.Filled.AccountBalance, Color(0xFF00897B), bgTint = Color(0xFFECFDF5), onClick = onFdRdHub),
+                    ServiceTileSpec("Daily\nDeposit", Icons.Filled.Savings, Color(0xFF0284C7), badge = "New", badgeColor = Color(0xFF5B1B9A), bgTint = Color(0xFFEFF6FF), onClick = onFdRdHub),
+                    ServiceTileSpec("Monthly\nRD", Icons.Filled.MonetizationOn, Color(0xFF0E9F6E), bgTint = Color(0xFFECFDF5), onClick = onFdRdHub),
+                    ServiceTileSpec("Tatkal NPS\nAccount", Icons.Filled.CheckCircle, Color(0xFF1D4ED8), bgTint = Color(0xFFEFF6FF), onClick = onFdRdHub),
                 ),
                 promoText = "Reach your goals with FDs",
                 promoIcon = Icons.Filled.Savings,
-                onMoreClick = { onGenericService("Deposits & Savings", "INVEST", 1000.0) },
+                onMoreClick = onFdRdHub,
             )
         }
 
@@ -467,7 +471,7 @@ fun HomeScreen(
                 ),
                 promoText = "Save up to 30% on Hotels",
                 promoIcon = Icons.Filled.Hotel,
-                onMoreClick = { onTravel("FLIGHTS") },
+                onMoreClick = onTravelHub,
             )
         }
 
@@ -664,8 +668,11 @@ fun HomeScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        StockPreviewCard("S", Color(0xFF28288F), "State Bank of India", "1,085.10", listOf(1042f, 1055f, 1049f, 1068f, 1074f, 1085f), "+1.8%") {
-                            onGenericService("State Bank of India Stock", "INVEST", 1085.10)
+                        StockPreviewCard("S", Color(0xFF28288F), "State Bank of India", "1,071.70", listOf(1038f, 1049f, 1044f, 1061f, 1067f, 1071.7f), "+1.8%") {
+                            onGenericService("State Bank of India Stock", "INVEST", 1071.70)
+                        }
+                        StockPreviewCard("T", Color(0xFF0F172A), "TCS Ltd.", "2,432.40", listOf(2380f, 2398f, 2391f, 2415f, 2421f, 2432.4f), "+1.4%") {
+                            onGenericService("TCS Stock", "INVEST", 2432.40)
                         }
                         StockPreviewCard("E", Color(0xFF111827), "Eternal Ltd.", "412.35", listOf(398f, 405f, 401f, 410f, 408f, 412f), "+2.4%") {
                             onGenericService("Eternal Ltd. Stock", "INVEST", 412.35)
@@ -694,19 +701,33 @@ fun HomeScreen(
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(BrandPurpleLight),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (banks.isEmpty()) Icons.Filled.AccountBalance else Icons.Filled.QrCode2,
-                            contentDescription = null,
-                            tint = BrandPurple,
-                            modifier = Modifier.size(34.dp),
+                    if (banks.isEmpty()) {
+                        val bankPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_add_bank_qr_3d) else null
+                        AsyncImage(
+                            model = R.drawable.img_add_bank_qr_3d,
+                            contentDescription = "Add bank account",
+                            placeholder = bankPreview,
+                            error = bankPreview,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(86.dp)
+                                .clip(RoundedCornerShape(20.dp)),
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(BrandPurpleLight),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.QrCode2,
+                                contentDescription = null,
+                                tint = BrandPurple,
+                                modifier = Modifier.size(34.dp),
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
@@ -1131,10 +1152,10 @@ private fun StockPreviewCard(
                 ) {
                     Text(symbol, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                 }
-                com.example.ui.components.MiniSparkline(
+                com.example.ui.components.AnimatedSparklineChart(
                     points = sparkPoints,
                     color = SuccessGreen,
-                    modifier = Modifier.size(width = 58.dp, height = 28.dp),
+                    modifier = Modifier.size(width = 62.dp, height = 30.dp),
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))

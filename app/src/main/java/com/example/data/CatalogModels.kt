@@ -144,6 +144,9 @@ object CatalogData {
         PlayAddonItem("Clash of Clans", "Buy the Gold Pass today!", 599, 0xFFD99A1E, "CoC"),
         PlayAddonItem("Pokemon Go", "Grab 100 PokeCoins at just ₹29 and get raid passes", 29, 0xFFD32F2F, "PG"),
         PlayAddonItem("Google Gemini", "Get higher access to Pro productivity features", 199, 0xFF673AB7, "★"),
+        PlayAddonItem("Truecaller", "Upgrade to Premium for spam protection & caller ID", 99, 0xFF0087FF, "T"),
+        PlayAddonItem("8 ball pool", "Get Pool Pass & legendary cues instantly", 180, 0xFF1F2937, "8"),
+        PlayAddonItem("Bullet Echo", "Unlock tactical chests & hero upgrade packs", 160, 0xFF7C2D12, "BE"),
     )
 
     val loanOffers: List<LoanOffer> = listOf(

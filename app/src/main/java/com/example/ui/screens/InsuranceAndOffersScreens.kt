@@ -635,6 +635,58 @@ fun BrandVouchersScreen(
                 }
             }
 
+            // Realistic Gaming / PlayStation Voucher Hero Banner
+            item {
+                val psPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_ps_voucher_banner) else null
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(148.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable {
+                            onStartPayment(
+                                PaymentRequest(
+                                    title = "PlayStation Store Voucher",
+                                    subtitle = "Instant Digital Code • Flat 5% Cashback*",
+                                    category = "OFFER",
+                                    recipientName = "PlayStation Store",
+                                    recipientUpi = "psn@phonepayy",
+                                    initialAmount = 1000.0,
+                                    amountEditable = true,
+                                ),
+                            )
+                        },
+                ) {
+                    AsyncImage(
+                        model = R.drawable.img_ps_voucher_banner,
+                        contentDescription = "Gaming voucher banner",
+                        placeholder = psPreview,
+                        error = psPreview,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFF0B1120).copy(alpha = 0.85f), Color.Transparent),
+                                ),
+                            )
+                            .padding(18.dp),
+                    ) {
+                        Column(modifier = Modifier.align(Alignment.CenterStart)) {
+                            Surface(color = Color(0xFF7C3AED), shape = RoundedCornerShape(8.dp)) {
+                                Text("FEATURED DROP", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("PlayStation &\nGaming Vouchers", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 22.sp)
+                            Text("Up to 5% Cashback*", color = Color(0xFF93C5FD), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
             item {
                 Surface(color = SurfaceWhite, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -782,7 +834,13 @@ fun OfferZoneScreen(
     onShowMessage: (String) -> Unit,
 ) {
     var activeTab by remember { mutableStateOf("All") }
+    var isLoadingOffers by remember { mutableStateOf(true) }
     val savedIds = remember { mutableStateListOf<String>() }
+
+    LaunchedEffect(Unit) {
+        delay(650L)
+        isLoadingOffers = false
+    }
 
     val topDeals = remember {
         listOf(
@@ -847,6 +905,9 @@ fun OfferZoneScreen(
             }
         }
 
+        if (isLoadingOffers) {
+            com.example.ui.components.OfferZoneShimmerSkeleton(modifier = Modifier.fillMaxSize())
+        } else {
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
                 Text("You Might Like This", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = TextPrimary)
@@ -889,6 +950,7 @@ fun OfferZoneScreen(
                     }
                 }
             }
+        }
         }
     }
 }

@@ -255,6 +255,7 @@ fun LoansScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreditCardsScreen(
     selectedCardId: String,
@@ -262,64 +263,371 @@ fun CreditCardsScreen(
     onHelp: () -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
-    val card = CatalogData.creditCards.firstOrNull { it.id == selectedCardId } ?: CatalogData.creditCards.first()
-    var applied by remember { mutableStateOf(false) }
+    var activeCardId by remember(selectedCardId) { mutableStateOf(selectedCardId) }
+    val card = remember(activeCardId) {
+        CatalogData.creditCards.firstOrNull { it.id == activeCardId } ?: CatalogData.creditCards.first()
+    }
+    var isUnlocking by remember(activeCardId) { mutableStateOf(true) }
+    var applied by remember(activeCardId) { mutableStateOf(false) }
+    var consentChecked by remember { mutableStateOf(true) }
+    var showExitSheet by remember { mutableStateOf(false) }
+
+    val previewPainter = if (LocalInspectionMode.current) {
+        painterResource(R.drawable.img_sbi_select_black_card)
+    } else null
+
+    LaunchedEffect(activeCardId) {
+        isUnlocking = true
+        delay(850L)
+        isUnlocking = false
+    }
+
+    androidx.activity.compose.BackHandler(enabled = !applied) {
+        showExitSheet = true
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(SurfaceWhite).navigationBarsPadding()) {
-        PhonePayyTopBar(title = "", onBack = onBack, onHelp = onHelp)
-        LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            item {
-                Text(card.name, style = MaterialTheme.typography.headlineMedium)
-                Text("Issued by ${card.issuer} • Great offers on spends", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                Spacer(modifier = Modifier.height(14.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(Color(card.cardColorHex), Color(card.accentHex).copy(alpha = 0.85f))))
-                        .padding(20.dp),
-                ) {
-                    Text(card.issuer.uppercase(), color = Color.White, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                    Icon(Icons.Filled.CreditCard, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(40.dp).align(Alignment.CenterStart))
-                    Surface(color = GoldAccent, shape = RoundedCornerShape(8.dp), modifier = Modifier.align(Alignment.BottomStart)) {
-                        Text(if (card.isFree) "LIFETIME FREE" else "SELECT BLACK", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color.Black, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+        PhonePayyTopBar(
+            title = "",
+            onBack = { if (!applied) showExitSheet = true else onBack() },
+            onHelp = onHelp,
+        )
+
+        if (isUnlocking) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                com.example.ui.components.PurplePillLoader(
+                    title = "Unlocking card benefits for you",
+                    subtitle = "Fetching pre-approved offers from ${card.issuer}",
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                // Switcher pills across all 4 cards
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CatalogData.creditCards.forEach { offer ->
+                            val sel = offer.id == card.id
+                            Surface(
+                                color = if (sel) Color(0xFF111827) else SurfaceMuted,
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { activeCardId = offer.id },
+                            ) {
+                                Text(
+                                    text = when (offer.id) {
+                                        "phonepayy_sbi" -> "SBI"
+                                        "phonepayy_hdfc" -> "HDFC"
+                                        "axis_neo" -> "Axis"
+                                        else -> "Wish"
+                                    },
+                                    color = if (sel) Color.White else TextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                )
+                            }
+                        }
                     }
-                    Text("RuPay", color = Color.White, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomEnd))
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = card.name,
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = TextPrimary,
+                            )
+                            Text(
+                                text = "Issued by ${card.issuer} • Digital approval",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = TextSecondary,
+                            )
+                        }
+                        if (card.id == "wish_card") {
+                            Surface(color = Color(0xFFDCFCE7), shape = RoundedCornerShape(10.dp)) {
+                                Text(
+                                    "100% Approval*",
+                                    color = SuccessGreen,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Realistic brushed metal card artwork + animated metallic sheen
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(206.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(22.dp)),
+                    ) {
+                        if (card.id == "phonepayy_sbi") {
+                            AsyncImage(
+                                model = R.drawable.img_sbi_select_black_card,
+                                contentDescription = card.name,
+                                placeholder = previewPainter,
+                                error = previewPainter,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                Color(card.cardColorHex),
+                                                Color(card.accentHex).copy(alpha = 0.85f),
+                                                Color(card.cardColorHex),
+                                            ),
+                                        ),
+                                    ),
+                            )
+                        }
+                        // Animated metallic sheen sweep
+                        com.example.ui.components.CardMetallicSheen(modifier = Modifier.fillMaxSize())
+
+                        Box(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().align(Alignment.TopStart),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = card.issuer.uppercase(),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.4.sp,
+                                    fontSize = 14.sp,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF7C3AED).copy(alpha = 0.88f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text("पे", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                                }
+                            }
+
+                            if (card.id != "phonepayy_sbi") {
+                                Icon(
+                                    Icons.Filled.CreditCard,
+                                    contentDescription = null,
+                                    tint = GoldAccent,
+                                    modifier = Modifier.size(38.dp).align(Alignment.CenterStart),
+                                )
+                            }
+
+                            Surface(
+                                color = if (card.isFree) Color(0xFF16A34A) else GoldAccent,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.align(Alignment.BottomStart),
+                            ) {
+                                Text(
+                                    text = when (card.id) {
+                                        "phonepayy_sbi" -> "SELECT BLACK"
+                                        "phonepayy_hdfc" -> "LIFETIME FREE"
+                                        "wish_card" -> "CREDIT BUILDER"
+                                        else -> "LIFETIME FREE"
+                                    },
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (card.isFree) Color.White else Color.Black,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                )
+                            }
+                            Text(
+                                text = "RuPay",
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                modifier = Modifier.align(Alignment.BottomEnd),
+                            )
+                        }
+                    }
+                }
+
+                // Highlight green marquee-style strip for SBI Select Black
+                if (card.id == "phonepayy_sbi") {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF065F46), Color(0xFF16A34A), Color(0xFF065F46))))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "★  100% JOINING FEE BACK AS VOUCHER  •  SAVE ₹80,000/YR*  ★",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+
+                // Benefits list
+                items(card.benefits) { (title, sub) ->
+                    Surface(
+                        color = BackgroundSoft,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier.size(40.dp).clip(CircleShape).background(BrandPurpleLight),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(22.dp))
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), color = TextPrimary)
+                                Text(sub, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            }
+                        }
+                    }
+                }
+
+                // Fee comparison pill
+                item {
+                    Surface(
+                        color = BrandPurpleLight,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("Joining Fee: ${card.joiningFee}", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
+                            Text(card.oldFee, style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.LineThrough), color = TextSecondary)
+                            Text("Special offer", color = SuccessGreen, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                // Consent checkbox
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { consentChecked = !consentChecked }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = consentChecked,
+                            onCheckedChange = { consentChecked = it },
+                        )
+                        Text(
+                            text = "I agree to share basic KYC details with ${card.issuer} for eligibility preview (demo flow).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                        )
+                    }
                 }
             }
-            items(card.benefits) { (title, sub) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(42.dp).clip(CircleShape).background(BrandPurpleLight), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen)
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(title, style = MaterialTheme.typography.titleSmall)
-                        Text(sub, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                    }
-                }
-            }
-            item {
-                Surface(color = BrandPurpleLight, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Joining Fee: ${card.joiningFee}", style = MaterialTheme.typography.titleSmall)
-                        Text(card.oldFee, style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.LineThrough), color = TextSecondary)
-                        Text("100% off", color = SuccessGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
-                }
+
+            Button(
+                onClick = {
+                    applied = true
+                    onShowMessage("Demo eligibility request noted for ${card.name}")
+                },
+                enabled = consentChecked,
+                colors = ButtonDefaults.buttonColors(containerColor = if (applied) SuccessGreen else BrandPurple),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .height(54.dp)
+                    .testTag("credit_card_apply_btn"),
+            ) {
+                Text(
+                    text = if (applied) "Request Noted ✓" else "Apply Now",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                )
             }
         }
-        Button(
-            onClick = {
-                applied = true
-                onShowMessage("Application submitted for ${card.name}!")
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = if (applied) SuccessGreen else BrandPurple),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp),
+    }
+
+    if (showExitSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showExitSheet = false },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         ) {
-            Text(if (applied) "Application Submitted ✓" else "Apply Now", style = MaterialTheme.typography.titleMedium)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "Are you sure you want to exit?",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = TextPrimary,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Your pre-approved benefits on ${card.name} may not be reserved later.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Button(
+                    onClick = { showExitSheet = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPurple),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                ) {
+                    Text("Continue Application", fontWeight = FontWeight.ExtraBold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        showExitSheet = false
+                        onBack()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Text("Exit", color = TextPrimary, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
         }
     }
 }

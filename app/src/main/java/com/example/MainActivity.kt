@@ -66,14 +66,20 @@ import com.example.ui.navigation.HomeRoute
 import com.example.ui.navigation.InsuranceRoute
 import com.example.ui.navigation.LoansRoute
 import com.example.ui.navigation.MobileRechargeRoute
+import com.example.ui.navigation.FdRdHubRoute
+import com.example.ui.navigation.InsuranceHubRoute
+import com.example.ui.navigation.MutualFundsRoute
 import com.example.ui.navigation.OfferZoneRoute
+import com.example.ui.navigation.PayWithFingerprintRoute
 import com.example.ui.navigation.ProfileRoute
 import com.example.ui.navigation.QrScannerRoute
 import com.example.ui.navigation.RechargeHubRoute
 import com.example.ui.navigation.SearchRoute
 import com.example.ui.navigation.SelectPlanRoute
+import com.example.ui.navigation.SelectProviderRoute
 import com.example.ui.navigation.SendMoneyHubRoute
 import com.example.ui.navigation.ToMobileRoute
+import com.example.ui.navigation.TravelHubRoute
 import com.example.ui.navigation.TravelRoute
 import com.example.ui.screens.AddBankScreen
 import com.example.ui.screens.AlertsScreen
@@ -83,23 +89,29 @@ import com.example.ui.screens.CheckBalanceScreen
 import com.example.ui.screens.ContactChatPayScreen
 import com.example.ui.screens.CreditCardsScreen
 import com.example.ui.screens.DeviceVerifyScreen
+import com.example.ui.screens.FdAndRdHubScreen
 import com.example.ui.screens.GenericServiceScreen
 import com.example.ui.screens.GoldSavingsScreen
 import com.example.ui.screens.GooglePlayScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.InsuranceHubScreen
 import com.example.ui.screens.InsuranceScreen
 import com.example.ui.screens.LoansScreen
 import com.example.ui.screens.LoginGateScreen
 import com.example.ui.screens.MobileRechargeScreen
+import com.example.ui.screens.MutualFundsHubScreen
 import com.example.ui.screens.OfferZoneScreen
+import com.example.ui.screens.PayWithFingerprintScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QrScannerScreen
 import com.example.ui.screens.RechargeHubScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SelectPlanScreen
+import com.example.ui.screens.SelectProviderScreen
 import com.example.ui.screens.SendMoneyHubScreen
 import com.example.ui.screens.ToMobileScreen
+import com.example.ui.screens.TravelHubScreen
 import com.example.ui.screens.TravelScreen
 import com.example.ui.theme.BrandPurple
 import com.example.ui.theme.PhonePayyTheme
@@ -117,7 +129,7 @@ class MainActivity : ComponentActivity() {
                     label = "login_gate",
                 ) { unlocked ->
                     if (unlocked) {
-                        PhonePayyApp()
+                        PhonePayyApp(onLogout = { isLoggedIn = false })
                     } else {
                         LoginGateScreen(onLoginSuccess = { isLoggedIn = true })
                     }
@@ -128,7 +140,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun PhonePayyApp(vm: MainViewModel = viewModel()) {
+fun PhonePayyApp(
+    vm: MainViewModel = viewModel(),
+    onLogout: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
@@ -251,6 +266,10 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                             else navController.navigate(CheckBalanceRoute)
                         },
                         onShowMyQr = { showHomeQrDialog = true },
+                        onMutualFundsHub = { navController.navigate(MutualFundsRoute) },
+                        onFdRdHub = { navController.navigate(FdRdHubRoute) },
+                        onTravelHub = { navController.navigate(TravelHubRoute) },
+                        onInsuranceHub = { navController.navigate(InsuranceHubRoute) },
                     )
                 }
 
@@ -335,8 +354,14 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onBack = { navController.popBackStack() },
                         onHelp = onHelp,
                         onAddBank = { navController.navigate(AddBankRoute) },
-                        onCreditCards = { navController.navigate(CreditCardsRoute("phonepayy_sbi")) },
+                        onCreditCards = { cardId -> navController.navigate(CreditCardsRoute(cardId)) },
                         onGooglePlay = { navController.navigate(GooglePlayRoute) },
+                        onOpenFingerprint = { navController.navigate(PayWithFingerprintRoute) },
+                        onOpenWallet = { navController.navigate(CheckBalanceRoute) },
+                        onLogout = {
+                            vm.emitToast("Logged out • Your key is saved for quick login")
+                            onLogout()
+                        },
                         onSaveProfile = { name, mobile, handle, customPrefix, photoUri ->
                             vm.updateProfile(name, mobile, handle, customPrefix, photoUri)
                         },
@@ -440,6 +465,8 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onMobileRecharge = { navController.navigate(MobileRechargeRoute) },
                         onGooglePlay = { navController.navigate(GooglePlayRoute) },
                         onAppStore = { navController.navigate(AppStoreRoute) },
+                        onOpenProviders = { navController.navigate(SelectProviderRoute()) },
+                        onBrandVouchers = { navController.navigate(BrandVouchersRoute) },
                         onGenericService = { title, cat, amt ->
                             navController.navigate(GenericServiceRoute(title, cat, amt))
                         },
@@ -561,6 +588,76 @@ fun PhonePayyApp(vm: MainViewModel = viewModel()) {
                         onVerifiedDone = {
                             vm.emitToast("Device verified for PhonePayy UPI!")
                             navController.popBackStack()
+                        },
+                    )
+                }
+
+                composable<PayWithFingerprintRoute> {
+                    PayWithFingerprintScreen(
+                        hasBank = banks.isNotEmpty(),
+                        isEnabled = profile.fingerprintEnabled,
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onAddBank = { navController.navigate(AddBankRoute) },
+                        onEnableFingerprint = { enabled ->
+                            vm.toggleFingerprint(enabled)
+                            vm.emitToast(if (enabled) "Fingerprint Pay enabled!" else "Fingerprint Pay turned off")
+                        },
+                    )
+                }
+
+                composable<MutualFundsRoute> {
+                    MutualFundsHubScreen(
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onLoansMf = { navController.navigate(LoansRoute("MF")) },
+                        onGoldSavings = { metal, mode -> navController.navigate(GoldSavingsRoute(metal, mode)) },
+                        onStartPayment = { vm.startPayment(it) },
+                        onShowMessage = { vm.emitToast(it) },
+                    )
+                }
+
+                composable<FdRdHubRoute> {
+                    FdAndRdHubScreen(
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onStartPayment = { vm.startPayment(it) },
+                        onShowMessage = { vm.emitToast(it) },
+                    )
+                }
+
+                composable<TravelHubRoute> {
+                    TravelHubScreen(
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onTravelMode = { mode -> navController.navigate(TravelRoute(mode)) },
+                        onGenericService = { title, cat, amt ->
+                            navController.navigate(GenericServiceRoute(title, cat, amt))
+                        },
+                        onShowMessage = { vm.emitToast(it) },
+                    )
+                }
+
+                composable<InsuranceHubRoute> {
+                    InsuranceHubScreen(
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onOpenInsuranceType = { type -> navController.navigate(InsuranceRoute(type)) },
+                        onGenericService = { title, cat, amt ->
+                            navController.navigate(GenericServiceRoute(title, cat, amt))
+                        },
+                        onShowMessage = { vm.emitToast(it) },
+                    )
+                }
+
+                composable<SelectProviderRoute> { entry ->
+                    val route = entry.toRoute<SelectProviderRoute>()
+                    SelectProviderScreen(
+                        initialQuery = route.initialQuery,
+                        onBack = { navController.popBackStack() },
+                        onHelp = onHelp,
+                        onSelectProvider = { title, cat, amt ->
+                            navController.navigate(GenericServiceRoute(title, cat, amt))
                         },
                     )
                 }

@@ -156,21 +156,41 @@ fun SearchScreen(
             }
         }
         item {
+            val glowBrush = com.example.ui.components.animatedAiGlowBrush()
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search recharge, Play code, banks...") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextSecondary) },
+                placeholder = { Text("Ask PhonePayy AI or search services...", fontWeight = FontWeight.SemiBold) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = BrandPurple,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                trailingIcon = {
+                    IconButton(onClick = { query = "Recharge" }) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = "Quick search",
+                            tint = BrandPurple,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(28.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = BrandPurpleLight,
-                    unfocusedContainerColor = SurfaceMuted,
-                    focusedBorderColor = BrandPurple,
+                    focusedContainerColor = SurfaceWhite,
+                    unfocusedContainerColor = SurfaceWhite,
+                    focusedBorderColor = Color.Transparent,
                     unfocusedBorderColor = Color.Transparent,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .border(width = 1.8.dp, brush = glowBrush, shape = RoundedCornerShape(28.dp))
+                    .clip(RoundedCornerShape(28.dp))
                     .testTag("search_input"),
             )
         }
@@ -179,7 +199,7 @@ fun SearchScreen(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                listOf("Google Play", "Credit Score", "Mobile Recharge", "Add Bank", "Gold").forEach { chip ->
+                listOf("Google Play", "Credit Score", "Mobile Recharge", "Add Bank", "Gold", "Flight", "Loan").forEach { chip ->
                     Surface(
                         color = SurfaceWhite,
                         shape = RoundedCornerShape(20.dp),
@@ -189,7 +209,7 @@ fun SearchScreen(
                     ) {
                         Text(
                             chip,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = TextPrimary,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         )

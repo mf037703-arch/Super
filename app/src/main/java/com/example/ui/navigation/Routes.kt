@@ -30,4 +30,10 @@ import kotlinx.serialization.Serializable
 @Serializable data object BrandVouchersRoute
 @Serializable data object OfferZoneRoute
 @Serializable data object DeviceVerifyRoute
+@Serializable data object PayWithFingerprintRoute
+@Serializable data object MutualFundsRoute
+@Serializable data object FdRdHubRoute
+@Serializable data object TravelHubRoute
+@Serializable data object InsuranceHubRoute
+@Serializable data class SelectProviderRoute(val initialQuery: String = "")
 @Serializable data class GenericServiceRoute(val title: String, val category: String, val defaultAmount: Double = 499.0)
