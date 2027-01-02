@@ -122,18 +122,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PhonePayyTheme {
-                var isLoggedIn by rememberSaveable { mutableStateOf(false) }
-                AnimatedContent(
-                    targetState = isLoggedIn,
-                    transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(240)) },
-                    label = "login_gate",
-                ) { unlocked ->
-                    if (unlocked) {
-                        PhonePayyApp(onLogout = { isLoggedIn = false })
-                    } else {
-                        LoginGateScreen(onLoginSuccess = { isLoggedIn = true })
-                    }
-                }
+                // Login gate temporarily disabled per user request; LoginGateScreen.kt is preserved for re-enabling later.
+                PhonePayyApp(onLogout = {})
             }
         }
     }
@@ -359,7 +349,7 @@ fun PhonePayyApp(
                         onOpenFingerprint = { navController.navigate(PayWithFingerprintRoute) },
                         onOpenWallet = { navController.navigate(CheckBalanceRoute) },
                         onLogout = {
-                            vm.emitToast("Logged out • Your key is saved for quick login")
+                            vm.emitToast("Login page is currently disabled")
                             onLogout()
                         },
                         onSaveProfile = { name, mobile, handle, customPrefix, photoUri ->

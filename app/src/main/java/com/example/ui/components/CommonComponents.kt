@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -84,6 +85,7 @@ import com.example.R
 import com.example.data.UpiUtils
 import com.example.ui.theme.BrandPurple
 import com.example.ui.theme.BrandPurpleBright
+import com.example.ui.theme.BrandPurpleDeep
 import com.example.ui.theme.BrandPurpleLight
 import com.example.ui.theme.DividerSubtle
 import com.example.ui.theme.OfferOrange
@@ -110,18 +112,20 @@ fun PhonePayyBottomBar(
 ) {
     Surface(
         color = SurfaceWhite,
-        shadowElevation = 10.dp,
+        shadowElevation = 12.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
-            HorizontalDivider(color = DividerSubtle, thickness = 0.7.dp)
+            HorizontalDivider(color = DividerSubtle.copy(alpha = 0.9f), thickness = 0.7.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(68.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceAround,
                 ) {
@@ -157,15 +161,24 @@ fun PhonePayyBottomBar(
                     )
                 }
 
-                // Centered elevated circular purple QR Scan FAB matching screenshots
+                // Prominent centered purple circular QR Scanner button matching reference screenshot
                 Box(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .offset(y = (-6).dp)
                         .size(60.dp)
-                        .shadow(elevation = 8.dp, shape = CircleShape)
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = CircleShape,
+                            ambientColor = BrandPurple.copy(alpha = 0.4f),
+                            spotColor = BrandPurple.copy(alpha = 0.45f),
+                        )
                         .clip(CircleShape)
-                        .background(BrandPurpleBright)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFF5F18C8), Color(0xFF7B2FE0)),
+                            ),
+                        )
                         .border(2.5.dp, SurfaceWhite, CircleShape)
                         .clickable(onClick = onScanQr)
                         .testTag("fab_scan_qr"),
@@ -192,7 +205,7 @@ private fun BottomNavItem(
     badgeCount: Int = 0,
     onClick: () -> Unit,
 ) {
-    val color = if (selected) TextPrimary else TextSecondary
+    val contentColor = if (selected) TextPrimary else TextSecondary
     Column(
         modifier = Modifier
             .minimumInteractiveComponentSize()
@@ -203,21 +216,22 @@ private fun BottomNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = color,
+                tint = contentColor,
                 modifier = Modifier.size(24.dp),
             )
             if (badgeCount > 0) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-3).dp)
+                        .offset(x = 6.dp, y = (-4).dp)
                         .size(16.dp)
                         .clip(CircleShape)
-                        .background(OfferOrange),
+                        .background(SuccessGreen)
+                        .border(1.dp, SurfaceWhite, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -235,7 +249,7 @@ private fun BottomNavItem(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             ),
-            color = color,
+            color = contentColor,
             maxLines = 1,
         )
     }
@@ -432,13 +446,15 @@ fun SectionGridCard(
 ) {
     Surface(
         color = SurfaceWhite,
-        shape = RoundedCornerShape(18.dp),
-        tonalElevation = 1.dp,
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 2.dp,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 16.dp)
+            .border(0.6.dp, DividerSubtle.copy(alpha = 0.6f), RoundedCornerShape(20.dp)),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

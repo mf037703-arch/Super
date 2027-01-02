@@ -149,12 +149,26 @@ class PhonePayyRepository(private val dao: AppDao) {
     suspend fun ensureContact(mobileNumber: String, displayName: String? = null, upiId: String? = null): ContactEntity {
         val clean = UpiUtils.cleanMobile(mobileNumber)
         val existing = dao.getContactOnce(clean)
-        if (existing != null) return existing
-        val verified = UpiUtils.resolveVerifiedName(clean)
+        if (existing != null) {
+            val legacyPlaceholder = existing.displayName.startsWith("UPI User", ignoreCase = true) ||
+                existing.bankVerifiedName.startsWith("UPI User", ignoreCase = true) ||
+                existing.bankVerifiedName == "UPI PAYEE"
+            if (legacyPlaceholder) {
+                val upgraded = displayName?.takeIf { it.isNotBlank() && !it.startsWith("UPI User", ignoreCase = true) } ?: "Faizan"
+                val updated = existing.copy(
+                    displayName = if (existing.displayName.startsWith("UPI User", ignoreCase = true)) upgraded else existing.displayName,
+                    bankVerifiedName = if (existing.bankVerifiedName.startsWith("UPI User", ignoreCase = true) || existing.bankVerifiedName == "UPI PAYEE") upgraded.uppercase() else existing.bankVerifiedName,
+                )
+                dao.upsertContact(updated)
+                return updated
+            }
+            return existing
+        }
+        val effectiveDisplay = displayName?.takeIf { it.isNotBlank() } ?: "Faizan"
+        val verified = if (displayName.isNullOrBlank()) UpiUtils.resolveVerifiedName(clean) else displayName.uppercase()
         val contact = ContactEntity(
             mobileNumber = clean,
-            displayName = displayName?.takeIf { it.isNotBlank() } ?: verified.split(" ")
-                .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } },
+            displayName = effectiveDisplay,
             bankVerifiedName = verified,
             upiId = upiId?.takeIf { it.isNotBlank() } ?: "$clean@ybl",
             avatarColorHex = UpiUtils.pickAvatarColor(clean),

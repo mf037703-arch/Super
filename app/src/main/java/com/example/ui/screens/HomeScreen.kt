@@ -1,12 +1,8 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
+import android.app.Activity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,97 +24,49 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.CurrencyRupee
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.ElectricBolt
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Hotel
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.LocalOffer
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.MonetizationOn
-import androidx.compose.material.icons.filled.Money
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Subscriptions
-import androidx.compose.material.icons.filled.Train
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.TwoWheeler
-import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import com.example.R
+import androidx.core.view.WindowCompat
 import com.example.data.BankAccountEntity
 import com.example.data.CatalogData
 import com.example.data.UserProfileEntity
 import com.example.ui.components.BankLogoBadge
+import com.example.ui.components.CardMetallicSheen
 import com.example.ui.components.ElectricityBulbIcon
-import com.example.ui.components.JioSimCardIcon
+import com.example.ui.components.GooglePlayTriangleIcon
 import com.example.ui.components.LoanRepaymentBagIcon
-import com.example.ui.components.MoneyTransferBalanceIcon
-import com.example.ui.components.MoneyTransferBankIcon
-import com.example.ui.components.MoneyTransferMobileIcon
-import com.example.ui.components.MoneyTransferWalletIcon
 import com.example.ui.components.RechargeMobileBoltIcon
 import com.example.ui.components.RentHouseIcon
-import com.example.ui.components.SectionGridCard
-import com.example.ui.components.ServiceTileSpec
-import com.example.ui.components.UserAvatar
-import com.example.ui.theme.BackgroundSoft
-import com.example.ui.theme.BrandIndigoDark
-import com.example.ui.theme.BrandIndigoMid
+import com.example.ui.components.UpiLiteNoteBoltIcon
 import com.example.ui.theme.BrandPurple
-import com.example.ui.theme.BrandPurpleBright
 import com.example.ui.theme.BrandPurpleLight
-import com.example.ui.theme.GoldAccent
-import com.example.ui.theme.OfferOrange
 import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.SurfaceMuted
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
-import com.example.ui.theme.WarningAmber
 
 @Composable
 fun HomeScreen(
@@ -159,323 +106,203 @@ fun HomeScreen(
         }
     }
 
+    // Ensure status bar icons are white above the deep navy/purple hero header
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val prevLight = controller?.isAppearanceLightStatusBars ?: true
+        controller?.isAppearanceLightStatusBars = false
+        onDispose {
+            controller?.isAppearanceLightStatusBars = prevLight
+        }
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundSoft),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(Color(0xFFF3F2F6)),
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
-        // Rotating Hero Banner matching screenshots (changes on Home tab tap!)
+        // 1. TOP HERO BANNER
         item {
-            HeroHeaderBanner(
+            SsHeroHeaderBanner(
                 profile = profile,
                 hasBank = banks.isNotEmpty(),
                 bannerIndex = heroBannerIndex,
                 onProfileClick = onProfileClick,
                 onHelpClick = onHelpClick,
                 onAddBank = onAddBank,
+                onToMobile = onToMobile,
                 onGoldClick = { onGoldSavings("GOLD", "DAILY") },
                 onGooglePlayClick = onGooglePlay,
                 onRechargeClick = onMobileRecharge,
             )
         }
 
-        // Money Transfers card
+        // 2. MONEY TRANSFERS
         item {
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                tonalElevation = 1.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Money Transfers",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = TextPrimary,
-                        )
-                        Surface(
-                            color = Color(0xFFFFF3E0),
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.clickable {
-                                onGenericService("Refer & Earn ₹200", "OFFER", 200.0)
-                            },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    Icons.Filled.CurrencyRupee,
-                                    contentDescription = null,
-                                    tint = OfferOrange,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "Refer → ₹200",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFF5D4037),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        PurpleTransferAction(
-                            title = "To Mobile\nNumber",
-                            iconContent = { MoneyTransferMobileIcon(size = 56.dp) },
-                            testTag = "home_to_mobile",
-                            onClick = onToMobile,
-                            modifier = Modifier.weight(1f),
-                        )
-                        PurpleTransferAction(
-                            title = "To Bank &\nSelf A/c",
-                            iconContent = { MoneyTransferBankIcon(size = 56.dp) },
-                            testTag = "home_to_bank",
-                            onClick = onToBankSelf,
-                            modifier = Modifier.weight(1f),
-                        )
-                        PurpleTransferAction(
-                            title = "PhonePayy\nWallet",
-                            iconContent = { MoneyTransferWalletIcon(size = 56.dp) },
-                            badge = "Offer",
-                            testTag = "home_wallet",
-                            onClick = onWallet,
-                            modifier = Modifier.weight(1f),
-                        )
-                        PurpleTransferAction(
-                            title = "Check\nBalance",
-                            iconContent = { MoneyTransferBalanceIcon(size = 56.dp) },
-                            testTag = "home_check_balance",
-                            onClick = onCheckBalance,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+            SsMoneyTransfersSection(
+                onToMobile = onToMobile,
+                onToBankSelf = onToBankSelf,
+                onWallet = onWallet,
+                onCheckBalance = onCheckBalance,
+                onReferClick = { onGenericService("Refer & Earn ₹200", "OFFER", 200.0) },
+            )
         }
 
-        // Quick horizontal offer pills matching Screenshot_20261231-124211
+        // 3. HORIZONTAL PROMO STRIP
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                QuickOfferPill("Daily Mutual Fund SIP @ ₹10", Icons.Filled.TrendingUp) { onGenericService("Daily Mutual Fund SIP", "INVEST", 10.0) }
-                QuickOfferPill("Buy 24K Gold", Icons.Filled.Savings) { onGoldSavings("GOLD", "BUY") }
-                QuickOfferPill("10%* off on Travel Booking", Icons.Filled.Flight) { onTravel("FLIGHTS") }
-                QuickOfferPill("Instant Play Redeem Codes", Icons.Filled.PlayArrow) { onGooglePlay() }
-            }
+            SsHorizontalQuickStrip(
+                onGoldClick = { onGoldSavings("GOLD", "DAILY") },
+                onSipClick = onMutualFundsHub,
+                onTravelClick = { onTravel("FLIGHTS") },
+            )
         }
 
-        // Recharge & Bills with crisp colored icons & red SIM icon matching Screenshot_20261231-124211
+        // 4. RECHARGE & BILLS
         item {
-            SectionGridCard(
+            SsGridSection(
                 title = "Recharge & Bills",
-                items = listOf(
-                    ServiceTileSpec("Mobile\nRecharge", Icons.Filled.PhoneAndroid, Color(0xFF1565C0), bgTint = Color(0xFFF3F4F6), customIcon = { RechargeMobileBoltIcon(34.dp) }, onClick = onMobileRecharge),
-                    ServiceTileSpec("Rent via\nCredit Card", Icons.Filled.Home, Color(0xFFD84315), bgTint = Color(0xFFF3F4F6), customIcon = { RentHouseIcon(34.dp) }, onClick = { onGenericService("Rent Payment", "BILL", 5000.0) }),
-                    ServiceTileSpec("Electricity\nBill", Icons.Filled.Lightbulb, Color(0xFFF59E0B), bgTint = Color(0xFFF3F4F6), customIcon = { ElectricityBulbIcon(34.dp) }, onClick = { onGenericService("Electricity Bill", "BILL", 850.0) }),
-                    ServiceTileSpec("Loan\nRepayment", Icons.Filled.Money, Color(0xFF7C3AED), bgTint = Color(0xFFF3F4F6), customIcon = { LoanRepaymentBagIcon(34.dp) }, onClick = { onGenericService("Loan Repayment", "BILL", 2400.0) }),
+                tiles = listOf(
+                    SsTileSpec("Mobile\nRecharge", iconContent = { RechargeMobileBoltIcon(34.dp) }, tag = "bill_mobile", onClick = onMobileRecharge),
+                    SsTileSpec("Rent via\nCredit Card", iconContent = { RentHouseIcon(34.dp) }, tag = "bill_rent") { onGenericService("Rent Payment", "BILL", 5000.0) },
+                    SsTileSpec("Electricity\nBill", iconContent = { ElectricityBulbIcon(34.dp) }, tag = "bill_electricity") { onGenericService("Electricity Bill", "BILL", 850.0) },
+                    SsTileSpec("Loan\nRepayment", iconContent = { LoanRepaymentBagIcon(34.dp) }, tag = "bill_loan_repay") { onGenericService("Loan Repayment", "BILL", 2400.0) },
                 ),
-                promoText = "Get Jio SIM delivered – FREE",
-                promoCustomIcon = { JioSimCardIcon(28.dp) },
+                promoText = "Book an LPG cylinder",
+                promoTrailingIcon = { SsCylinderIcon(28.dp) },
+                onPromoClick = { onGenericService("Book LPG Cylinder", "BILL", 853.0) },
                 onMoreClick = onRechargeHub,
             )
         }
 
-        // Loans
+        item { SsSectionSeparator() }
+
+        // 5. LOANS
         item {
-            SectionGridCard(
+            SsGridSection(
                 title = "Loans",
-                items = listOf(
-                    ServiceTileSpec("Personal\nLoan", Icons.Filled.AccountBalanceWallet, BrandPurple, bgTint = BrandPurpleLight, onClick = { onLoans("PERSONAL") }),
-                    ServiceTileSpec("Mutual\nFunds Loan", Icons.Filled.TrendingUp, Color(0xFF0E9F6E), bgTint = Color(0xFFECFDF5), onClick = { onLoans("MF") }),
-                    ServiceTileSpec("Gold\nLoan", Icons.Filled.Savings, GoldAccent, bgTint = Color(0xFFFFFBEB), onClick = { onLoans("GOLD") }),
-                    ServiceTileSpec("Credit\nScore", Icons.Filled.Speed, Color(0xFF0284C7), badge = "Latest", badgeColor = WarningAmber, bgTint = Color(0xFFF0F9FF), onClick = { onLoans("CREDIT_SCORE") }),
+                tiles = listOf(
+                    SsTileSpec("Personal\nLoan", iconContent = { SsPersonLoanIcon(34.dp) }, tag = "loan_personal") { onLoans("PERSONAL") },
+                    SsTileSpec("Mutual\nFunds Loan", iconContent = { SsMutualFundLoanIcon(34.dp) }, tag = "loan_mf") { onLoans("MF") },
+                    SsTileSpec("Gold\nLoan", iconContent = { SsGoldLoanIcon(34.dp) }, tag = "loan_gold") { onLoans("GOLD") },
+                    SsTileSpec("Credit\nScore", bottomBadge = "Latest", iconContent = { SsCreditScoreGaugeIcon(34.dp) }, tag = "loan_credit_score") { onLoans("CREDIT_SCORE") },
                 ),
-                promoText = "Check credit score for FREE",
-                promoIcon = Icons.Filled.Speed,
+                promoText = "Get up to ₹10L loan",
+                promoTrailingIcon = { SsPersonLoanIcon(28.dp) },
+                onPromoClick = { onLoans("PERSONAL") },
                 onMoreClick = { onLoans("PERSONAL") },
             )
         }
 
-        // Gold, Silver & Platinum
+        item { SsSectionSeparator() }
+
+        // 6. GOLD, SILVER & PLATINUM
         item {
-            SectionGridCard(
+            SsGridSection(
                 title = "Gold, Silver & Platinum",
-                items = listOf(
-                    ServiceTileSpec("Daily Gold\nwith ₹10", Icons.Filled.Savings, GoldAccent, bgTint = Color(0xFFFFFBEB), onClick = { onGoldSavings("GOLD", "DAILY") }),
-                    ServiceTileSpec("Buy\nGold", Icons.Filled.MonetizationOn, Color(0xFFD97706), bgTint = Color(0xFFFEF3C7), onClick = { onGoldSavings("GOLD", "BUY") }),
-                    ServiceTileSpec("Daily Silver\nwith ₹10", Icons.Filled.Savings, Color(0xFF64748B), bgTint = Color(0xFFF1F5F9), onClick = { onGoldSavings("SILVER", "DAILY") }),
-                    ServiceTileSpec("Buy\nSilver", Icons.Filled.AutoAwesome, Color(0xFF475569), bgTint = Color(0xFFE2E8F0), onClick = { onGoldSavings("SILVER", "BUY") }),
+                tiles = listOf(
+                    SsTileSpec("Daily Gold\nwith ₹10", iconContent = { SsSavingsJarIcon(isGold = true, size = 34.dp) }, tag = "metal_daily_gold") { onGoldSavings("GOLD", "DAILY") },
+                    SsTileSpec("Buy\nGold", iconContent = { SsGold24kBarIcon(34.dp) }, tag = "metal_buy_gold") { onGoldSavings("GOLD", "BUY") },
+                    SsTileSpec("Daily Silver\nwith ₹10", iconContent = { SsSavingsJarIcon(isGold = false, size = 34.dp) }, tag = "metal_daily_silver") { onGoldSavings("SILVER", "DAILY") },
+                    SsTileSpec("Buy\nSilver", iconContent = { SsSilverCoinIcon(34.dp) }, tag = "metal_buy_silver") { onGoldSavings("SILVER", "BUY") },
                 ),
                 promoText = "Save in pure Platinum daily",
-                promoIcon = Icons.Filled.CheckCircle,
+                promoTrailingIcon = { SsPlatinumRingIcon(26.dp) },
+                onPromoClick = { onGoldSavings("GOLD", "BUY") },
                 onMoreClick = { onGoldSavings("GOLD", "BUY") },
             )
         }
 
-        // Did you know banner — 5X leverage | PhonePayy Invest matching screenshot
+        // 7. DID YOU KNOW? LIVE RUNNING AD BANNER
         item {
-            Surface(
-                shape = RoundedCornerShape(0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onGenericService("PhonePayy Invest — 5X Leverage", "INVEST", 100.0) },
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF0A2472), Color(0xFF0D2E8F)))),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Did you know?",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                color = Color.White.copy(alpha = 0.88f),
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "You can trade with 5X leverage",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(26.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = "Explore Invest",
-                                        tint = Color(0xFF0A2472),
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            com.example.ui.components.PhonePayyMark(size = 34.dp, inverted = true)
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = "PhonePayy\nInvest",
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 12.sp,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                    // Subtle carousel progress strip along bottom edge
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth(0.22f)
-                            .height(2.5.dp)
-                            .background(Color.White),
-                    )
-                }
-            }
+            SsDidYouKnowSipBanner(
+                onMutualFundsClick = onMutualFundsHub,
+                onGoldClick = { onGoldSavings("GOLD", "DAILY") },
+                onLoansClick = { onLoans("PERSONAL") },
+                onInsuranceClick = onInsuranceHub,
+            )
         }
 
-        // Insurance (dedicated Bike, Car, Health, Life + full Insurance Hub!)
+        // 8. INSURANCE
         item {
-            SectionGridCard(
+            SsGridSection(
                 title = "Insurance",
-                items = listOf(
-                    ServiceTileSpec("Bike", Icons.Filled.TwoWheeler, Color(0xFF7C3AED), bgTint = BrandPurpleLight, onClick = { onInsurance("BIKE") }),
-                    ServiceTileSpec("Car", Icons.Filled.DirectionsCar, Color(0xFF0284C7), bgTint = Color(0xFFEFF6FF), onClick = { onInsurance("CAR") }),
-                    ServiceTileSpec("Health", Icons.Filled.MedicalServices, Color(0xFFE11D48), badge = "25% Off*", badgeColor = BrandPurple, bgTint = Color(0xFFFFF1F2), onClick = { onInsurance("HEALTH") }),
-                    ServiceTileSpec("Life", Icons.Filled.HealthAndSafety, SuccessGreen, bgTint = Color(0xFFECFDF5), onClick = { onInsurance("LIFE") }),
+                tiles = listOf(
+                    SsTileSpec("Bike", iconContent = { SsBikeScooterIcon(36.dp) }, tag = "ins_bike") { onInsurance("BIKE") },
+                    SsTileSpec("Car", iconContent = { SsCarIcon(36.dp) }, tag = "ins_car") { onInsurance("CAR") },
+                    SsTileSpec("Health", badge = "25% Off *", badgeColor = Color(0xFF0A8A2A), iconContent = { SsHealthKitIcon(36.dp) }, tag = "ins_health") { onInsurance("HEALTH") },
+                    SsTileSpec("Life", iconContent = { SsLifeUmbrellaIcon(36.dp) }, tag = "ins_life") { onInsurance("LIFE") },
                 ),
                 promoText = "₹50K Dengue cover at ₹59/mo",
-                promoIcon = Icons.Filled.VolunteerActivism,
+                promoTrailingIcon = { SsDengueMosquitoIcon(28.dp) },
+                onPromoClick = onInsuranceHub,
                 onMoreClick = onInsuranceHub,
             )
         }
 
-        // Mutual Funds
+        item { SsSectionSeparator() }
+
+        // 9. MUTUAL FUNDS
         item {
-            SectionGridCard(
+            SsGridSection(
                 title = "Mutual Funds",
-                items = listOf(
-                    ServiceTileSpec("Best SIP\nFunds", Icons.Filled.TrendingUp, Color(0xFF1565C0), bgTint = Color(0xFFEFF6FF), onClick = onMutualFundsHub),
-                    ServiceTileSpec("High\nGrowth", Icons.Filled.ShowChart, SuccessGreen, bgTint = Color(0xFFECFDF5), onClick = onMutualFundsHub),
-                    ServiceTileSpec("Top New\nfunds", Icons.Filled.Savings, Color(0xFFB45309), bgTint = Color(0xFFFFFBEB), onClick = onMutualFundsHub),
-                    ServiceTileSpec("Daily SIP\nwith ₹10", Icons.Filled.CurrencyRupee, Color(0xFFC2185B), bgTint = Color(0xFFFDF2F8), onClick = onMutualFundsHub),
+                tiles = listOf(
+                    SsTileSpec("Best SIP\nFunds", iconContent = { SsBestSipCalendarIcon(36.dp) }, onClick = onMutualFundsHub),
+                    SsTileSpec("High Growth\nFunds", iconContent = { SsHighGrowthArrowIcon(36.dp) }, onClick = onMutualFundsHub),
+                    SsTileSpec("Top New\nfunds", iconContent = { SsPodiumBagIcon(36.dp) }, onClick = onMutualFundsHub),
+                    SsTileSpec("Daily SIP\nwith ₹10", iconContent = { SsPinkTenNotesIcon(36.dp) }, onClick = onMutualFundsHub),
                 ),
                 promoText = "Start a SIP in 5 seconds",
-                promoIcon = Icons.Filled.ShowChart,
+                promoTrailingIcon = { SsSipCalculatorIcon(28.dp) },
+                onPromoClick = onMutualFundsHub,
                 onMoreClick = onMutualFundsHub,
             )
         }
 
-        // Deposits & Savings matching screenshot
+        item { SsSectionSeparator() }
+
+        // 10. DEPOSITS & SAVINGS
         item {
-            SectionGridCard(
+            SsGridSection(
                 title = "Deposits & Savings",
-                items = listOf(
-                    ServiceTileSpec("FD @ 8.25%", Icons.Filled.AccountBalance, Color(0xFF00897B), bgTint = Color(0xFFECFDF5), onClick = onFdRdHub),
-                    ServiceTileSpec("Daily\nDeposit", Icons.Filled.Savings, Color(0xFF0284C7), badge = "New", badgeColor = Color(0xFF5B1B9A), bgTint = Color(0xFFEFF6FF), onClick = onFdRdHub),
-                    ServiceTileSpec("Monthly\nRD", Icons.Filled.MonetizationOn, Color(0xFF0E9F6E), bgTint = Color(0xFFECFDF5), onClick = onFdRdHub),
-                    ServiceTileSpec("Tatkal NPS\nAccount", Icons.Filled.CheckCircle, Color(0xFF1D4ED8), bgTint = Color(0xFFEFF6FF), onClick = onFdRdHub),
+                tiles = listOf(
+                    SsTileSpec("FD @ 8.25%", iconContent = { SsFdSafeBoxIcon(36.dp) }, onClick = onFdRdHub),
+                    SsTileSpec("Daily\nDeposit", badge = "New", badgeColor = Color(0xFFB91C1C), iconContent = { SsSavingsJarIcon(isGold = false, size = 36.dp) }, onClick = onFdRdHub),
+                    SsTileSpec("Monthly\nRD", iconContent = { SsMonthlyRdIcon(36.dp) }, onClick = onFdRdHub),
+                    SsTileSpec("Tatkal NPS\nAccount", iconContent = { SsTatkalNpsIcon(36.dp) }, onClick = onFdRdHub),
                 ),
                 promoText = "Reach your goals with FDs",
-                promoIcon = Icons.Filled.Savings,
+                promoTrailingIcon = { SsFdNotesBundleIcon(30.dp) },
+                onPromoClick = onFdRdHub,
                 onMoreClick = onFdRdHub,
             )
         }
 
-        // Travel & Transit
+        item { SsSectionSeparator() }
+
+        // 11. TRAVEL & TRANSIT
         item {
-            SectionGridCard(
+            SsGridSection(
                 title = "Travel & Transit",
-                items = listOf(
-                    ServiceTileSpec("Flight", Icons.Filled.Flight, Color(0xFF0284C7), bgTint = Color(0xFFEFF6FF), onClick = { onTravel("FLIGHTS") }),
-                    ServiceTileSpec("Bus", Icons.Filled.DirectionsBus, Color(0xFFDC2626), bgTint = Color(0xFFFEF2F2), onClick = { onTravel("BUS") }),
-                    ServiceTileSpec("Train", Icons.Filled.Train, Color(0xFF1D4ED8), bgTint = Color(0xFFEFF6FF), onClick = { onTravel("TRAIN") }),
-                    ServiceTileSpec("Hotel", Icons.Filled.Hotel, Color(0xFFEA580C), bgTint = Color(0xFFFFF7ED), onClick = { onTravel("HOTEL") }),
+                tiles = listOf(
+                    SsTileSpec("Flight", iconContent = { SsFlightPlaneIcon(36.dp) }) { onTravel("FLIGHTS") },
+                    SsTileSpec("Bus", iconContent = { SsVolvoBusIcon(36.dp) }) { onTravel("BUS") },
+                    SsTileSpec("Train", iconContent = { SsVandeBharatTrainIcon(36.dp) }) { onTravel("TRAIN") },
+                    SsTileSpec("Hotel", iconContent = { SsOrangeHotelIcon(36.dp) }) { onTravel("HOTEL") },
                 ),
                 promoText = "Save up to 30% on Hotels",
-                promoIcon = Icons.Filled.Hotel,
+                promoTrailingIcon = { SsOrangeHotelIcon(28.dp) },
+                onPromoClick = onTravelHub,
                 onMoreClick = onTravelHub,
             )
         }
 
-        // New Credit Card row with crisp issuer marks & diagonal FREE ribbon on Credit Builder
+        item { SsSectionSeparator() }
+
+        // 12. NEW CREDIT CARD
         item {
             val orderedCards = listOf(
                 CatalogData.creditCards.first { it.id == "phonepayy_hdfc" },
@@ -483,712 +310,376 @@ fun HomeScreen(
                 CatalogData.creditCards.first { it.id == "wish_card" },
                 CatalogData.creditCards.first { it.id == "axis_neo" },
             )
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                tonalElevation = 1.dp,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .background(SurfaceWhite)
+                    .padding(horizontal = 14.dp, vertical = 16.dp),
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "New Credit Card",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = TextPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        orderedCards.forEach { card ->
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { onCreditCard(card.id) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(92.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(card.cardColorHex)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    when (card.id) {
-                                        "phonepayy_hdfc" -> com.example.ui.components.BankLogoBadge("HDFC", size = 34.dp)
-                                        "phonepayy_sbi" -> com.example.ui.components.BankLogoBadge("SBI", size = 34.dp)
-                                        "axis_neo" -> com.example.ui.components.BankLogoBadge("AXIS", size = 30.dp)
-                                        else -> Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color(0xFFFF7043), modifier = Modifier.size(34.dp))
-                                    }
-                                    // Tiny gold chip
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomStart)
-                                            .padding(start = 8.dp, bottom = 8.dp)
-                                            .size(width = 14.dp, height = 10.dp)
-                                            .clip(RoundedCornerShape(2.dp))
-                                            .background(Color(0xFFF5B041)),
-                                    )
-                                    // Diagonal green FREE ribbon exclusively on Credit Builder matching screenshot
-                                    if (card.id == "wish_card") {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .offset(y = (-14).dp)
-                                                .rotate(-22f)
-                                                .fillMaxWidth(1.35f)
-                                                .background(Color(0xFF1B8A2F))
-                                                .padding(vertical = 2.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text("FREE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = card.shortLabel,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    color = TextPrimary,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Offers & Rewards (includes real 4-color Google Play triangle shortcut!)
-        item {
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                tonalElevation = 1.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "Offers & Rewards",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = TextPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        CustomOfferTile("Offer\nZone", { Icon(Icons.Filled.CardGiftcard, null, tint = Color(0xFF7C3AED), modifier = Modifier.size(26.dp)) }) {
-                            onOfferZone()
-                        }
-                        CustomOfferTile("Brand\nVouchers", { Icon(Icons.Filled.ConfirmationNumber, null, tint = Color(0xFF9333EA), modifier = Modifier.size(26.dp)) }) {
-                            onBrandVouchers()
-                        }
-                        CustomOfferTile("Subscrip-\ntions", { Icon(Icons.Filled.Subscriptions, null, tint = Color(0xFF0284C7), modifier = Modifier.size(26.dp)) }) {
-                            onGenericService("Subscriptions", "BILL", 199.0)
-                        }
-                        CustomOfferTile("Google\nPlay", { com.example.ui.components.GooglePlayTriangleIcon(size = 28.dp) }) {
-                            onGooglePlay()
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            color = SurfaceMuted,
-                            shape = RoundedCornerShape(12.dp),
+                Text(
+                    text = "New Credit Card",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 17.sp,
+                    ),
+                    color = Color(0xFF1A1822),
+                    modifier = Modifier.padding(horizontal = 2.dp),
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    orderedCards.forEach { card ->
+                        Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
-                                .clickable { onGooglePlay() },
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onCreditCard(card.id) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(104.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(card.cardColorHex))
+                                    .let {
+                                        if (card.id == "phonepayy_sbi") it.border(1.5.dp, Color(0xFF00B4D8), RoundedCornerShape(12.dp)) else it
+                                    },
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Text("Find the best offers for you", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = TextPrimary)
-                                Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = Color(0xFF00A67E), modifier = Modifier.size(22.dp))
+                                when (card.id) {
+                                    "phonepayy_hdfc" -> BankLogoBadge("HDFC", size = 34.dp)
+                                    "phonepayy_sbi" -> BankLogoBadge("SBI", size = 34.dp)
+                                    "axis_neo" -> BankLogoBadge("AXIS", size = 30.dp)
+                                    else -> Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFFFF7043), modifier = Modifier.size(34.dp))
+                                }
+                                CardMetallicSheen(modifier = Modifier.fillMaxSize())
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(start = 7.dp, bottom = 7.dp)
+                                        .size(width = 14.dp, height = 10.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(Color(0xFFF5B041)),
+                                )
+                                if (card.id == "wish_card") {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .offset(y = (-16).dp)
+                                            .rotate(-24f)
+                                            .fillMaxWidth(1.4f)
+                                            .background(Color(0xFF15803D))
+                                            .padding(vertical = 2.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text("FREE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+                                    }
+                                }
                             }
-                        }
-                        Surface(
-                            color = SurfaceMuted,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .clickable(onClick = onGooglePlay),
-                        ) {
-                            Row(modifier = Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("More", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = BrandPurple)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BrandPurple, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Looking for stocks or ETFs? PhonePayy Invest section matching screenshot
-        item {
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                tonalElevation = 1.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Looking for stocks or ETFs? Find both on",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = TextPrimary,
-                    )
-                    Text(
-                        text = "PhonePayy Invest",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = Color(0xFF0066D6),
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        StockPreviewCard("S", Color(0xFF28288F), "State Bank of India", "1,071.70", listOf(1038f, 1049f, 1044f, 1061f, 1067f, 1071.7f), "+1.8%") {
-                            onGenericService("State Bank of India Stock", "INVEST", 1071.70)
-                        }
-                        StockPreviewCard("T", Color(0xFF0F172A), "TCS Ltd.", "2,432.40", listOf(2380f, 2398f, 2391f, 2415f, 2421f, 2432.4f), "+1.4%") {
-                            onGenericService("TCS Stock", "INVEST", 2432.40)
-                        }
-                        StockPreviewCard("E", Color(0xFF111827), "Eternal Ltd.", "412.35", listOf(398f, 405f, 401f, 410f, 408f, 412f), "+2.4%") {
-                            onGenericService("Eternal Ltd. Stock", "INVEST", 412.35)
-                        }
-                        StockPreviewCard("H", Color(0xFF004C8F), "HDFC Bank", "1,942.60", listOf(1920f, 1931f, 1928f, 1935f, 1940f, 1942f), "+1.1%") {
-                            onGenericService("HDFC Bank Stock", "INVEST", 1942.60)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Add Bank to show QR card
-        item {
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(18.dp),
-                tonalElevation = 1.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (banks.isEmpty()) {
-                        val bankPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_add_bank_qr_3d) else null
-                        AsyncImage(
-                            model = R.drawable.img_add_bank_qr_3d,
-                            contentDescription = "Add bank account",
-                            placeholder = bankPreview,
-                            error = bankPreview,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(86.dp)
-                                .clip(RoundedCornerShape(20.dp)),
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(BrandPurpleLight),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.QrCode2,
-                                contentDescription = null,
-                                tint = BrandPurple,
-                                modifier = Modifier.size(34.dp),
+                            Spacer(modifier = Modifier.height(7.dp))
+                            Text(
+                                text = card.shortLabel,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 14.5.sp,
+                                    fontSize = 11.5.sp,
+                                ),
+                                color = Color(0xFF211F29),
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = if (banks.isEmpty()) "Add bank to show QR" else "Your QR is ready!",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary,
-                    )
-                    Text(
-                        text = if (banks.isEmpty()) "and receive money from friends instantly" else "${banks.first().bankName} • ${banks.first().maskedAccount}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = if (banks.isEmpty()) onAddBank else onProfileClick,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandPurple),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("home_add_bank_qr_btn"),
-                    ) {
-                        Text(if (banks.isEmpty()) "Add Bank Account" else "View Profile")
-                    }
                 }
             }
         }
 
-        // UPI Lite strip
+        item { SsSectionSeparator() }
+
+        // 13. OFFERS & REWARDS
         item {
-            Surface(
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                tonalElevation = 1.dp,
+            SsGridSection(
+                title = "Offers & Rewards",
+                tiles = listOf(
+                    SsTileSpec("Offer\nZone", iconContent = { SsOfferGiftIcon(34.dp) }, onClick = onOfferZone),
+                    SsTileSpec("Brand\nVouchers", iconContent = { SsBrandVouchersIcon(34.dp) }, onClick = onBrandVouchers),
+                    SsTileSpec("Subscriptions", iconContent = { SsSubscriptionsIcon(34.dp) }) { onGenericService("Subscriptions", "BILL", 199.0) },
+                    SsTileSpec("Google\nPlay", iconContent = { GooglePlayTriangleIcon(28.dp) }, onClick = onGooglePlay),
+                ),
+                promoText = "Find the best offers for you",
+                promoTrailingIcon = { SsPercentSealIcon(26.dp) },
+                onPromoClick = onOfferZone,
+                onMoreClick = onGooglePlay,
+            )
+        }
+
+        item { SsSectionSeparator() }
+
+        // 14. LOOKING FOR STOCKS OR ETFs? + EXPLORE + DISCLAIMER
+        item {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .clickable(onClick = onActivateUpiLite),
+                    .background(SurfaceWhite),
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BankLogoBadge(
-                        bankIdentifier = "UPI_LITE",
-                        size = 44.dp,
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("UPI Lite", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = TextPrimary)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(0.8.dp)
+                        .background(Color(0xFFE4E3EE)),
+                )
+                Column(modifier = Modifier.padding(top = 18.dp, bottom = 14.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                         Text(
-                            if (profile.upiLiteActivated) "Balance: ₹${profile.upiLiteBalance.toInt()} • PIN-free" else "Pay PIN-free",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (profile.upiLiteActivated) SuccessGreen else TextSecondary,
+                            text = "Looking for stocks or ETFs? Find both on",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 16.sp,
+                            ),
+                            color = Color(0xFF1A1822),
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "PhonePayy Invest",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 16.sp,
+                            ),
+                            color = Color(0xFF0066D6),
                         )
                     }
-                    Text(
-                        text = if (profile.upiLiteActivated) "Active" else "Activate",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = if (profile.upiLiteActivated) SuccessGreen else BrandPurple,
-                    )
-                }
-            }
-        }
-    }
-}
-
-private val BrandPurpleDeepCompat = Color(0xFF50228F)
-
-private data class HeroPromoSpec(
-    val subtitle: String,
-    val title: String,
-    val cta: String,
-    val topColor: Color,
-    val midColor: Color,
-    val imageRes: Int,
-    val actionKey: String,
-)
-
-@Composable
-private fun HeroHeaderBanner(
-    profile: UserProfileEntity,
-    hasBank: Boolean,
-    bannerIndex: Int,
-    onProfileClick: () -> Unit,
-    onHelpClick: () -> Unit,
-    onAddBank: () -> Unit,
-    onGoldClick: () -> Unit,
-    onGooglePlayClick: () -> Unit,
-    onRechargeClick: () -> Unit,
-) {
-    val promos = listOf(
-        HeroPromoSpec(
-            subtitle = "Zero wait • Zero fee UPI",
-            title = if (hasBank) "UPI Ready on PhonePayy" else "Add your Bank A/c on PhonePayy",
-            cta = if (hasBank) "View Profile" else "Add Bank Account",
-            topColor = BrandIndigoDark,
-            midColor = BrandIndigoMid,
-            imageRes = R.drawable.img_home_hero_banner,
-            actionKey = if (hasBank) "PROFILE" else "BANK",
-        ),
-        HeroPromoSpec(
-            subtitle = "24K Pure Digital Gold Vault",
-            title = "Save Daily in Gold with ₹10",
-            cta = "Start Gold Savings",
-            topColor = Color(0xFF422006),
-            midColor = Color(0xFF92400E),
-            imageRes = R.drawable.img_gold_vault_banner,
-            actionKey = "GOLD",
-        ),
-        HeroPromoSpec(
-            subtitle = "Instant Code Delivery",
-            title = "Google Play Redeem Codes",
-            cta = "Get Code Now",
-            topColor = Color(0xFF064E3B),
-            midColor = Color(0xFF047857),
-            imageRes = R.drawable.img_home_hero_banner,
-            actionKey = "PLAY",
-        ),
-        HeroPromoSpec(
-            subtitle = "Cashback on Every Recharge",
-            title = "Mobile & Bill Payments",
-            cta = "Recharge Now",
-            topColor = Color(0xFF3B0764),
-            midColor = Color(0xFF6B21A8),
-            imageRes = R.drawable.img_send_money_banner,
-            actionKey = "RECHARGE",
-        ),
-    )
-    val current = promos[bannerIndex % promos.size]
-    val previewPainter = if (LocalInspectionMode.current) painterResource(current.imageRes) else null
-
-    val onPromoClick: () -> Unit = {
-        when (current.actionKey) {
-            "PROFILE" -> onProfileClick()
-            "BANK" -> onAddBank()
-            "GOLD" -> onGoldClick()
-            "PLAY" -> onGooglePlayClick()
-            else -> onRechargeClick()
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(255.dp)
-            .background(Brush.verticalGradient(listOf(current.topColor, current.midColor))),
-    ) {
-        AsyncImage(
-            model = current.imageRes,
-            contentDescription = null,
-            placeholder = previewPainter,
-            error = previewPainter,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(145.dp)
-                .align(Alignment.BottomCenter),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to current.topColor,
-                        0.45f to current.topColor.copy(alpha = 0.88f),
-                        0.75f to current.topColor.copy(alpha = 0.25f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UserAvatar(
-                    name = profile.displayName,
-                    photoUri = profile.photoUri,
-                    size = 42.dp,
-                    backgroundColor = WarningAmber,
-                    useStarWhenEmpty = true,
-                    modifier = Modifier
-                        .clickable(onClick = onProfileClick)
-                        .testTag("home_profile_avatar"),
-                )
-                IconButton(onClick = onHelpClick, modifier = Modifier.testTag("home_help_btn")) {
-                    Icon(
-                        imageVector = Icons.Outlined.HelpOutline,
-                        contentDescription = stringResource(R.string.cd_help),
-                        tint = Color.White,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            AnimatedContent(
-                targetState = current,
-                transitionSpec = {
-                    (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 3 }) togetherWith
-                        fadeOut(tween(180))
-                },
-                label = "hero_banner_rotate",
-            ) { promo ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = promo.subtitle,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White.copy(alpha = 0.9f),
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = promo.title,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(24.dp))
-                            .clickable(onClick = onPromoClick)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                            .testTag("home_hero_cta"),
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        SsStockCard(
+                            ticker = "SBI",
+                            name = "State Bank of India",
+                            price = "1,083.00",
+                            sparkPoints = listOf(1038f, 1068f, 1054f, 1072f, 1042f, 1058f, 1055f, 1064f, 1040f, 1040f, 1088f, 1076f, 1073f),
+                            sparkColor = Color(0xFF15803D),
+                        ) {
+                            onGenericService("State Bank of India Stock", "INVEST", 1083.00)
+                        }
+                        SsStockCard(
+                            ticker = "TCS",
+                            name = "Tata Consultancy Services",
+                            price = "2,518.90",
+                            sparkPoints = listOf(2558f, 2528f, 2520f, 2526f, 2512f, 2504f, 2518f, 2522f, 2514f, 2508f, 2536f, 2538f),
+                            sparkColor = Color(0xFFDC2626),
+                        ) {
+                            onGenericService("Tata Consultancy Services Stock", "INVEST", 2518.90)
+                        }
+                        SsStockCard(
+                            ticker = "ETERNAL",
+                            name = "Eternal Ltd.",
+                            price = "412.35",
+                            sparkPoints = listOf(398f, 405f, 401f, 410f, 404f, 409f, 415f, 412.35f),
+                            sparkColor = Color(0xFF15803D),
+                        ) {
+                            onGenericService("Eternal Ltd. Stock", "INVEST", 412.35)
+                        }
+                        SsStockCard(
+                            ticker = "HDFC",
+                            name = "HDFC Bank",
+                            price = "1,942.60",
+                            sparkPoints = listOf(1920f, 1931f, 1926f, 1935f, 1932f, 1940f, 1945f, 1942.6f),
+                            sparkColor = Color(0xFF15803D),
+                        ) {
+                            onGenericService("HDFC Bank Stock", "INVEST", 1942.60)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onGenericService("PhonePayy Invest", "INVEST", 500.0) }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = promo.cta,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = Color.White,
+                            text = "Explore PhonePayy Invest",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                            ),
+                            color = BrandPurple,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(22.dp)
                                 .clip(CircleShape)
-                                .background(Color.White),
+                                .background(BrandPurple),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                 contentDescription = null,
-                                tint = promo.topColor,
-                                modifier = Modifier.size(16.dp),
+                                tint = Color.White,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(0.8.dp)
+                        .background(Color(0xFFE4E3EE)),
+                )
+            }
+        }
+
+        // Grey securities market disclaimer strip
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFECEBEF))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Text(
+                    text = "Investments in securities market are subject to market risks, read all the related documents carefully before investing. The securities are quoted as an example and not as a recommendation. Kindly refer to https://phonepayyinvest.com/ for more details.",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                    ),
+                    color = Color(0xFF4A4854),
+                )
+            }
+        }
+
+        // 15. ADD BANK TO SHOW QR CARD
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceWhite)
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+            ) {
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(22.dp),
+                    shadowElevation = 2.dp,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(0.8.dp, Color(0xFFE7E6EE), RoundedCornerShape(22.dp)),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (banks.isEmpty()) {
+                            SsAddBankQrArtwork(size = 96.dp)
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(BrandPurpleLight)
+                                    .clickable(onClick = onShowMyQr),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.QrCode2,
+                                    contentDescription = "Show my QR",
+                                    tint = BrandPurple,
+                                    modifier = Modifier.size(40.dp),
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (banks.isEmpty()) "Add bank to show QR" else "Your QR is ready!",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 17.sp,
+                            ),
+                            color = TextPrimary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (banks.isEmpty()) "and receive money from friends" else "${banks.first().bankName} • ${banks.first().maskedAccount}",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.5.sp,
+                            ),
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = if (banks.isEmpty()) onAddBank else onProfileClick,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5F0ED9)),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("home_add_bank_qr_btn"),
+                        ) {
+                            Text(
+                                text = if (banks.isEmpty()) "Add Bank Account" else "View Profile",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
                             )
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.weight(1f))
-            // Crisp carousel indicator dots showing active promo ad
+        }
+
+        item { SsSectionSeparator() }
+
+        // 16. UPI LITE STRIP
+        item {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(bottom = 8.dp),
-            ) {
-                promos.indices.forEach { idx ->
-                    val active = idx == (bannerIndex % promos.size)
-                    Box(
-                        modifier = Modifier
-                            .height(5.dp)
-                            .width(if (active) 18.dp else 6.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = if (active) 0.95f else 0.45f)),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PurpleTransferAction(
-    title: String,
-    iconContent: @Composable () -> Unit,
-    badge: String? = null,
-    testTag: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
-            .testTag(testTag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            iconContent()
-            if (badge != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = (-6).dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(OfferOrange)
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                ) {
-                    Text(badge, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, lineHeight = 14.sp),
-            color = TextPrimary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
-    }
-}
-
-@Composable
-private fun QuickOfferPill(text: String, icon: ImageVector, onClick: () -> Unit) {
-    Surface(
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(14.dp),
-        tonalElevation = 1.dp,
-        modifier = Modifier
-            .height(50.dp)
-            .clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
                 modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(SurfaceMuted),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = BrandPurple, modifier = Modifier.size(18.dp))
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = TextPrimary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CustomOfferTile(
-    title: String,
-    iconContent: @Composable () -> Unit,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .width(74.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(SurfaceMuted),
-            contentAlignment = Alignment.Center,
-        ) {
-            iconContent()
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, lineHeight = 14.sp),
-            color = TextPrimary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun StockPreviewCard(
-    symbol: String,
-    color: Color,
-    name: String,
-    price: String,
-    sparkPoints: List<Float>,
-    changeLabel: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(16.dp),
-        tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-        modifier = Modifier
-            .width(178.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .fillMaxWidth()
+                    .background(SurfaceWhite)
+                    .clickable(onClick = onActivateUpiLite)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(color),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(symbol, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                UpiLiteNoteBoltIcon(size = 44.dp)
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "UPI Lite",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.5.sp,
+                        ),
+                        color = TextPrimary,
+                    )
+                    Text(
+                        text = if (profile.upiLiteActivated) "Balance: ₹${profile.upiLiteBalance.toInt()} • PIN-free" else "Pay PIN-free",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                        color = if (profile.upiLiteActivated) SuccessGreen else TextSecondary,
+                    )
                 }
-                com.example.ui.components.AnimatedSparklineChart(
-                    points = sparkPoints,
-                    color = SuccessGreen,
-                    modifier = Modifier.size(width = 62.dp, height = 30.dp),
+                Text(
+                    text = if (profile.upiLiteActivated) "Active" else "Activate",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.5.sp,
+                    ),
+                    color = if (profile.upiLiteActivated) SuccessGreen else BrandPurple,
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = price,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = TextPrimary,
-                )
-                Text(
-                    text = changeLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = SuccessGreen,
-                )
-            }
-            Text(
-                text = "Previous closing price",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-                maxLines = 1,
-            )
         }
     }
 }

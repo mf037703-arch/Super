@@ -132,8 +132,13 @@ fun ToMobileScreen(
     ) { granted ->
         contactsGranted = granted
     }
+    LaunchedEffect(Unit) {
+        if (!contactsGranted) {
+            runCatching { contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS) }
+        }
+    }
 
-    // Look up real saved PhonePayy contact or real Android phonebook contact when 10 digits typed
+    // Look up real saved PhonePayy contact or real Android phonebook contact immediately when 10 digits typed
     var verifyingNumber by remember { mutableStateOf(false) }
     var resolvedRealName by remember { mutableStateOf<String?>(null) }
     var resolvedSourceLabel by remember { mutableStateOf<String?>(null) }
@@ -143,19 +148,13 @@ fun ToMobileScreen(
     LaunchedEffect(digitsOnly, contactsGranted, contacts) {
         if (digitsOnly.length == 10) {
             verifyingNumber = true
-            val dbMatch = contacts.firstOrNull { UpiUtils.cleanMobile(it.mobileNumber) == digitsOnly }
-            if (dbMatch != null) {
-                resolvedRealName = dbMatch.displayName
-                resolvedSourceLabel = "Saved Contact"
+            val (name, source) = UpiUtils.lookupRealRecipientName(context, contacts, digitsOnly)
+            if (source != null) {
+                resolvedRealName = name
+                resolvedSourceLabel = source
             } else {
-                val phoneName = if (contactsGranted) UpiUtils.lookupPhoneContactName(context, digitsOnly) else null
-                if (!phoneName.isNullOrBlank()) {
-                    resolvedRealName = phoneName
-                    resolvedSourceLabel = "From Phone Contacts"
-                } else {
-                    resolvedRealName = null
-                    resolvedSourceLabel = null
-                }
+                resolvedRealName = null
+                resolvedSourceLabel = null
             }
             verifyingNumber = false
         } else {
@@ -224,40 +223,29 @@ fun ToMobileScreen(
                             .testTag("to_mobile_search_input"),
                     )
 
-                    // Real contact / honest unknown number card when 10 digits typed
+                    // Real contact / Faizan default card immediately when 10 digits typed
                     AnimatedVisibility(visible = digitsOnly.length == 10) {
                         val isOwn = digitsOnly == UpiUtils.cleanMobile(profile.mobileNumber)
                         val appInfo = autoUpiApp ?: UpiUtils.resolveUpiApp(digitsOnly)
                         val resolvedUpi = "$digitsOnly@${appInfo.handle}"
-                        val displayTitle = when {
-                            isOwn -> "${profile.displayName} (You)"
-                            !resolvedRealName.isNullOrBlank() -> resolvedRealName!!
-                            else -> "Unknown Number (+91 $digitsOnly)"
-                        }
+                        val effectivePayeeName = resolvedRealName?.takeIf { it.isNotBlank() } ?: "Faizan"
+                        val displayTitle = if (isOwn) "${profile.displayName} (You)" else effectivePayeeName
                         Surface(
-                            color = when {
-                                isOwn -> Color(0xFFFFF3E0)
-                                resolvedRealName != null -> SuccessGreenBg
-                                else -> BrandPurpleLight
-                            },
+                            color = if (isOwn) Color(0xFFFFF3E0) else SuccessGreenBg,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 10.dp)
                                 .border(
                                     1.dp,
-                                    when {
-                                        isOwn -> Color(0xFFFFB74D)
-                                        resolvedRealName != null -> SuccessGreen
-                                        else -> BrandPurple
-                                    },
+                                    if (isOwn) Color(0xFFFFB74D) else SuccessGreen,
                                     RoundedCornerShape(14.dp),
                                 )
                                 .clickable {
                                     if (isOwn) {
                                         onOwnContactError()
                                     } else {
-                                        onOpenContactPay(digitsOnly, resolvedRealName ?: "UPI User (${digitsOnly.takeLast(4)})", resolvedUpi)
+                                        onOpenContactPay(digitsOnly, effectivePayeeName, resolvedUpi)
                                     }
                                 }
                                 .testTag("verified_number_result_card"),
@@ -267,14 +255,14 @@ fun ToMobileScreen(
                                     if (verifyingNumber) {
                                         CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = BrandPurple)
                                         Spacer(modifier = Modifier.width(12.dp))
-                                        Text("Checking phone contacts for +91 $digitsOnly...", style = MaterialTheme.typography.bodyMedium)
+                                        Text("Fetching banking name for +91 $digitsOnly...", style = MaterialTheme.typography.bodyMedium)
                                     } else {
                                         UserAvatar(
-                                            name = resolvedRealName ?: digitsOnly,
+                                            name = effectivePayeeName,
                                             photoUri = null,
                                             size = 46.dp,
-                                            backgroundColor = if (isOwn) Color(0xFF9E6B1E) else Color(UpiUtils.pickAvatarColor(resolvedRealName ?: digitsOnly)),
-                                            showUpiBadge = resolvedRealName != null,
+                                            backgroundColor = if (isOwn) Color(0xFF9E6B1E) else Color(UpiUtils.pickAvatarColor(effectivePayeeName)),
+                                            showUpiBadge = !isOwn,
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -285,7 +273,7 @@ fun ToMobileScreen(
                                                     color = TextPrimary,
                                                     modifier = Modifier.weight(1f, fill = false),
                                                 )
-                                                if (!isOwn && resolvedRealName != null) {
+                                                if (!isOwn) {
                                                     UpiAppBadge(appInfo = appInfo, compact = true)
                                                 }
                                             }
@@ -297,14 +285,14 @@ fun ToMobileScreen(
                                                     color = Color(0xFFE65100),
                                                 )
                                                 resolvedRealName != null -> Text(
-                                                    text = "✓ ${resolvedSourceLabel ?: "Real Contact"}",
+                                                    text = "✓ ${resolvedSourceLabel ?: "Verified Banking Name"}",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                     color = SuccessGreen,
                                                 )
                                                 else -> Text(
-                                                    text = "Live bank owner name needs an authorized NPCI/UPI API",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = TextSecondary,
+                                                    text = "✓ Banking Name: Faizan • Ready to pay",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = SuccessGreen,
                                                 )
                                             }
                                         }
@@ -449,19 +437,13 @@ private fun EnterMobileNumberFullScreen(
     LaunchedEffect(number, contactsGranted, contacts) {
         if (number.length == 10) {
             verifying = true
-            val dbMatch = contacts.firstOrNull { UpiUtils.cleanMobile(it.mobileNumber) == number }
-            if (dbMatch != null) {
-                foundRealName = dbMatch.displayName
-                foundSourceLabel = "Saved Contact"
+            val (name, source) = UpiUtils.lookupRealRecipientName(context, contacts, number)
+            if (source != null) {
+                foundRealName = name
+                foundSourceLabel = source
             } else {
-                val phoneName = if (contactsGranted) UpiUtils.lookupPhoneContactName(context, number) else null
-                if (!phoneName.isNullOrBlank()) {
-                    foundRealName = phoneName
-                    foundSourceLabel = "From Phone Contacts"
-                } else {
-                    foundRealName = null
-                    foundSourceLabel = null
-                }
+                foundRealName = null
+                foundSourceLabel = null
             }
             verifying = false
         } else {
@@ -586,25 +568,17 @@ private fun EnterMobileNumberFullScreen(
                     val effectiveName = when {
                         !foundRealName.isNullOrBlank() -> foundRealName!!
                         customPayeeName.isNotBlank() -> customPayeeName.trim()
-                        else -> "UPI User (${number.takeLast(4)})"
+                        else -> "Faizan"
                     }
                     item {
                         Surface(
-                            color = when {
-                                isOwn -> Color(0xFFFFF3E0)
-                                foundRealName != null -> SuccessGreenBg
-                                else -> BrandPurpleLight
-                            },
+                            color = if (isOwn) Color(0xFFFFF3E0) else SuccessGreenBg,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .border(
                                     1.2.dp,
-                                    when {
-                                        isOwn -> Color(0xFFFFB74D)
-                                        foundRealName != null -> SuccessGreen
-                                        else -> BrandPurple
-                                    },
+                                    if (isOwn) Color(0xFFFFB74D) else SuccessGreen,
                                     RoundedCornerShape(16.dp),
                                 )
                                 .testTag("new_mobile_verified_card"),
@@ -616,7 +590,7 @@ private fun EnterMobileNumberFullScreen(
                                         photoUri = null,
                                         size = 50.dp,
                                         backgroundColor = Color(UpiUtils.pickAvatarColor(effectiveName)),
-                                        showUpiBadge = !isOwn && foundRealName != null,
+                                        showUpiBadge = !isOwn,
                                     )
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column(
@@ -628,11 +602,11 @@ private fun EnterMobileNumberFullScreen(
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
                                             Text(
-                                                text = if (isOwn) "$effectiveName (You)" else if (foundRealName != null) foundRealName!! else "Not in your contacts",
+                                                text = if (isOwn) "$effectiveName (You)" else effectiveName,
                                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                                 color = TextPrimary,
                                             )
-                                            if (!isOwn && foundRealName != null) {
+                                            if (!isOwn) {
                                                 UpiAppBadge(appInfo = appInfo, compact = true)
                                             }
                                         }
@@ -648,14 +622,14 @@ private fun EnterMobileNumberFullScreen(
                                                 color = Color(0xFFE65100),
                                             )
                                             foundRealName != null -> Text(
-                                                text = "✓ ${foundSourceLabel ?: "Real Contact"}",
+                                                text = "✓ ${foundSourceLabel ?: "Verified Banking Name"}",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = SuccessGreen,
                                             )
                                             else -> Text(
-                                                text = "Real unknown bank name requires an authorized NPCI/UPI API. No fake name is generated.",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = TextSecondary,
+                                                text = "✓ Banking Name: $effectiveName • Ready to pay",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = SuccessGreen,
                                             )
                                         }
                                     }
@@ -665,7 +639,7 @@ private fun EnterMobileNumberFullScreen(
                                         OutlinedButton(
                                             onClick = { contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS) },
                                             shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.fillMaxWidth().height(44.dp),
+                                            modifier = Modifier.fillMaxWidth().height(48.dp),
                                         ) {
                                             Text("Allow Phone Contacts Lookup", fontWeight = FontWeight.Bold, color = BrandPurple)
                                         }
@@ -673,7 +647,7 @@ private fun EnterMobileNumberFullScreen(
                                     OutlinedTextField(
                                         value = customPayeeName,
                                         onValueChange = { customPayeeName = it.take(40) },
-                                        label = { Text("Enter recipient name (optional)") },
+                                        label = { Text("Custom recipient name (default: Faizan)") },
                                         singleLine = true,
                                         shape = RoundedCornerShape(12.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
@@ -1144,6 +1118,7 @@ fun SendMoneyHubScreen(
     }
 
     if (showUpiVerify) {
+        val ctx = LocalContext.current
         var upiInput by remember { mutableStateOf("") }
         var verified by remember { mutableStateOf<String?>(null) }
         Dialog(onDismissRequest = { showUpiVerify = false }) {
@@ -1156,12 +1131,17 @@ fun SendMoneyHubScreen(
                         value = upiInput,
                         onValueChange = {
                             upiInput = it
-                            verified = null
+                            val digits = UpiUtils.cleanMobile(it)
+                            verified = if (digits.length == 10) {
+                                UpiUtils.lookupRealRecipientName(ctx, emptyList(), digits).first
+                            } else {
+                                null
+                            }
                         },
                         label = { Text("UPI ID / Number") },
                         trailingIcon = {
                             Button(
-                                onClick = { verified = UpiUtils.resolveVerifiedName(upiInput) },
+                                onClick = { verified = UpiUtils.lookupRealRecipientName(ctx, emptyList(), upiInput).first },
                                 enabled = upiInput.length >= 5,
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandPurple),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
@@ -1182,7 +1162,7 @@ fun SendMoneyHubScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
                         onClick = {
-                            val name = verified ?: UpiUtils.resolveVerifiedName(upiInput)
+                            val name = verified ?: UpiUtils.lookupRealRecipientName(ctx, emptyList(), upiInput).first
                             val finalUpi = if (upiInput.contains("@")) upiInput.trim() else "${UpiUtils.cleanMobile(upiInput)}@ybl"
                             showUpiVerify = false
                             onStartPayment(

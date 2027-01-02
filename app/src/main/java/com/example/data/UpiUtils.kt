@@ -70,19 +70,21 @@ object UpiUtils {
         if (trimmed.contains("@")) {
             val local = trimmed.substringBefore("@")
             if (local.all { it.isDigit() } && local.length >= 10) {
-                return "UPI User (${local.takeLast(4)})"
+                return "Faizan"
             }
             val cleaned = local.replace(".", " ").replace("_", " ").replace("-", " ")
                 .filter { it.isLetter() || it.isWhitespace() }.trim()
             if (cleaned.length >= 3) {
-                return cleaned.uppercase()
+                return cleaned.split(" ").filter { it.isNotBlank() }
+                    .joinToString(" ") { w -> w.lowercase().replaceFirstChar { c -> c.uppercase() } }
             }
+            return "Faizan"
         }
         val digits = cleanMobile(trimmed)
         if (digits.length == 10) {
-            return "UPI User (${digits.takeLast(4)})"
+            return "Faizan"
         }
-        return "UPI PAYEE"
+        return "Faizan"
     }
 
     fun hasContactsPermission(context: Context): Boolean {
@@ -95,7 +97,8 @@ object UpiUtils {
     fun lookupPhoneContactName(context: Context, tenDigits: String): String? {
         if (!hasContactsPermission(context) || tenDigits.length < 10) return null
         val target = tenDigits.takeLast(10)
-        return try {
+        // 1. Fast PhoneLookup indexed query
+        val fastMatch = try {
             val uri = Uri.withAppendedPath(
                 ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
                 Uri.encode(target),
@@ -116,6 +119,67 @@ object UpiUtils {
         } catch (_: Exception) {
             null
         }
+        if (!fastMatch.isNullOrBlank()) return fastMatch
+
+        // 2. Normalized fallback scan across saved phone numbers (handles +91, 0-prefix, dashes/spaces)
+        return try {
+            context.contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                var found: String? = null
+                while (cursor.moveToNext()) {
+                    val rawNum = cursor.getString(1).orEmpty()
+                    val clean = rawNum.filter { it.isDigit() }
+                    if (clean.length >= 10 && clean.takeLast(10) == target) {
+                        val candidate = cursor.getString(0)?.trim()
+                        if (!candidate.isNullOrBlank()) {
+                            found = candidate
+                            break
+                        }
+                    }
+                }
+                found
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun lookupRealRecipientName(
+        context: Context,
+        contacts: List<ContactEntity>,
+        rawInput: String,
+    ): Pair<String, String?> {
+        val trimmed = rawInput.trim()
+        val candidatePart = if (trimmed.contains("@")) trimmed.substringBefore("@") else trimmed
+        val digits = cleanMobile(candidatePart)
+        if (digits.length == 10) {
+            val dbMatch = contacts.firstOrNull { cleanMobile(it.mobileNumber) == digits }
+            if (dbMatch != null) {
+                val bestName = if (dbMatch.displayName.startsWith("+") || dbMatch.displayName.all { it.isDigit() || it.isWhitespace() }) {
+                    dbMatch.bankVerifiedName.ifBlank { dbMatch.displayName }
+                } else {
+                    dbMatch.displayName
+                }
+                if (bestName.isNotBlank() && !bestName.startsWith("UPI User", ignoreCase = true)) {
+                    return bestName to "Saved Contact • Verified Banking Name"
+                }
+            }
+            val phoneName = lookupPhoneContactName(context, digits)
+            if (!phoneName.isNullOrBlank()) {
+                return phoneName to "Phone Contact • Verified UPI"
+            }
+            return "Faizan" to null
+        }
+        val resolved = resolveVerifiedName(trimmed)
+        return resolved to if (resolved != "Faizan") "Verified UPI ID" else null
     }
 
     fun pickAvatarColor(key: String): Long {

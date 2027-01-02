@@ -144,32 +144,48 @@ fun CreditLineUpiIcon(size: Dp = 44.dp) {
 }
 
 /**
- * Home Recharge & Bills colored icons matching Screenshot_20261231-124211.
+ * Home Recharge & Bills colored icons matching Screenshot_20270102-124045.
  */
 @Composable
 fun RechargeMobileBoltIcon(size: Dp = 32.dp) {
     Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
+        // Dark slate phone chassis with subtle side depth
+        drawRoundRect(
+            color = Color(0xFF0F172A),
+            topLeft = Offset(w * 0.25f, h * 0.07f),
+            size = Size(w * 0.52f, h * 0.86f),
+            cornerRadius = CornerRadius(w * 0.11f),
+        )
         drawRoundRect(
             color = Color(0xFF1E293B),
-            topLeft = Offset(w * 0.24f, h * 0.08f),
-            size = Size(w * 0.52f, h * 0.84f),
-            cornerRadius = CornerRadius(w * 0.10f),
+            topLeft = Offset(w * 0.23f, h * 0.07f),
+            size = Size(w * 0.50f, h * 0.86f),
+            cornerRadius = CornerRadius(w * 0.11f),
         )
+        // Warm cream-peach glowing screen matching screenshot
         drawRoundRect(
-            brush = Brush.verticalGradient(listOf(Color(0xFFBAE6FD), Color(0xFF60A5FA))),
-            topLeft = Offset(w * 0.30f, h * 0.16f),
-            size = Size(w * 0.40f, h * 0.66f),
-            cornerRadius = CornerRadius(w * 0.04f),
+            brush = Brush.verticalGradient(listOf(Color(0xFFFEF3C7), Color(0xFFFDE68A), Color(0xFFFDBA74))),
+            topLeft = Offset(w * 0.285f, h * 0.15f),
+            size = Size(w * 0.39f, h * 0.70f),
+            cornerRadius = CornerRadius(w * 0.05f),
         )
+        // Top speaker pill
+        drawRoundRect(
+            color = Color(0xFF475569),
+            topLeft = Offset(w * 0.42f, h * 0.10f),
+            size = Size(w * 0.12f, h * 0.025f),
+            cornerRadius = CornerRadius(w * 0.015f),
+        )
+        // Vivid orange lightning bolt
         val bolt = Path().apply {
-            moveTo(w * 0.54f, h * 0.26f)
-            lineTo(w * 0.38f, h * 0.52f)
-            lineTo(w * 0.50f, h * 0.52f)
-            lineTo(w * 0.44f, h * 0.72f)
-            lineTo(w * 0.62f, h * 0.45f)
-            lineTo(w * 0.50f, h * 0.45f)
+            moveTo(w * 0.53f, h * 0.25f)
+            lineTo(w * 0.36f, h * 0.52f)
+            lineTo(w * 0.48f, h * 0.52f)
+            lineTo(w * 0.43f, h * 0.74f)
+            lineTo(w * 0.61f, h * 0.45f)
+            lineTo(w * 0.49f, h * 0.45f)
             close()
         }
         drawPath(bolt, Color(0xFFEA580C))
@@ -181,33 +197,42 @@ fun RentHouseIcon(size: Dp = 32.dp) {
     Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        // Blue walls
+        // Sky-blue front wall
         drawRoundRect(
             color = Color(0xFF60A5FA),
-            topLeft = Offset(w * 0.20f, h * 0.44f),
-            size = Size(w * 0.60f, h * 0.44f),
-            cornerRadius = CornerRadius(w * 0.05f),
+            topLeft = Offset(w * 0.18f, h * 0.44f),
+            size = Size(w * 0.44f, h * 0.44f),
+            cornerRadius = CornerRadius(w * 0.04f),
         )
-        // Coral red roof triangle
-        val roof = Path().apply {
-            moveTo(w * 0.50f, h * 0.12f)
-            lineTo(w * 0.10f, h * 0.50f)
-            lineTo(w * 0.90f, h * 0.50f)
+        // Royal-blue 3D right side wall
+        drawRoundRect(
+            color = Color(0xFF2563EB),
+            topLeft = Offset(w * 0.58f, h * 0.44f),
+            size = Size(w * 0.24f, h * 0.44f),
+            cornerRadius = CornerRadius(w * 0.04f),
+        )
+        // Coral-red roof left gable + 3D right slope
+        val leftRoof = Path().apply {
+            moveTo(w * 0.40f, h * 0.12f)
+            lineTo(w * 0.08f, h * 0.48f)
+            lineTo(w * 0.62f, h * 0.48f)
             close()
         }
-        drawPath(roof, Color(0xFFEF4444))
-        // Door
+        drawPath(leftRoof, Color(0xFFF87171))
+        val rightRoof = Path().apply {
+            moveTo(w * 0.40f, h * 0.12f)
+            lineTo(w * 0.66f, h * 0.12f)
+            lineTo(w * 0.90f, h * 0.48f)
+            lineTo(w * 0.60f, h * 0.48f)
+            close()
+        }
+        drawPath(rightRoof, Color(0xFFDC2626))
+        // Crisp dark navy door on front wall
         drawRoundRect(
-            color = Color(0xFF1E3A8A),
-            topLeft = Offset(w * 0.42f, h * 0.62f),
-            size = Size(w * 0.16f, h * 0.26f),
+            color = Color(0xFF0F172A),
+            topLeft = Offset(w * 0.34f, h * 0.60f),
+            size = Size(w * 0.16f, h * 0.28f),
             cornerRadius = CornerRadius(w * 0.03f),
-        )
-        // Side sunlit wall
-        drawRect(
-            color = Color(0xFF2563EB),
-            topLeft = Offset(w * 0.62f, h * 0.48f),
-            size = Size(w * 0.18f, h * 0.40f),
         )
     }
 }
@@ -217,35 +242,50 @@ fun ElectricityBulbIcon(size: Dp = 32.dp) {
     Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        // Screw base
+        // Metallic screw base & bottom cap
         drawRoundRect(
             color = Color(0xFF475569),
             topLeft = Offset(w * 0.36f, h * 0.72f),
-            size = Size(w * 0.28f, h * 0.18f),
-            cornerRadius = CornerRadius(w * 0.06f),
+            size = Size(w * 0.28f, h * 0.16f),
+            cornerRadius = CornerRadius(w * 0.05f),
         )
-        // Main glass globe
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0xFFFEF08A), Color(0xFFF59E0B), Color(0xFFEA580C)),
-                center = Offset(w * 0.44f, h * 0.34f),
-                radius = w * 0.38f,
-            ),
-            radius = w * 0.30f,
-            center = Offset(w * 0.50f, h * 0.40f),
-        )
-        // Neck
         drawRoundRect(
-            color = Color(0xFFF97316),
-            topLeft = Offset(w * 0.35f, h * 0.60f),
-            size = Size(w * 0.30f, h * 0.14f),
+            color = Color(0xFF1E293B),
+            topLeft = Offset(w * 0.41f, h * 0.86f),
+            size = Size(w * 0.18f, h * 0.07f),
+            cornerRadius = CornerRadius(w * 0.03f),
+        )
+        // Ribbed silver threads
+        drawLine(Color(0xFFCBD5E1), Offset(w * 0.37f, h * 0.77f), Offset(w * 0.63f, h * 0.77f), strokeWidth = w * 0.035f, cap = StrokeCap.Round)
+        drawLine(Color(0xFFCBD5E1), Offset(w * 0.37f, h * 0.82f), Offset(w * 0.63f, h * 0.82f), strokeWidth = w * 0.035f, cap = StrokeCap.Round)
+        // Bulb tapered neck
+        drawRoundRect(
+            brush = Brush.verticalGradient(listOf(Color(0xFFF59E0B), Color(0xFF94A3B8))),
+            topLeft = Offset(w * 0.35f, h * 0.56f),
+            size = Size(w * 0.30f, h * 0.17f),
             cornerRadius = CornerRadius(w * 0.04f),
         )
-        // Tiny blue base reflection
+        // Main glowing amber glass globe
         drawCircle(
-            color = Color(0xFFBAE6FD).copy(alpha = 0.65f),
-            radius = w * 0.12f,
-            center = Offset(w * 0.56f, h * 0.50f),
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFEF08A), Color(0xFFFBBF24), Color(0xFFF97316)),
+                center = Offset(w * 0.46f, h * 0.34f),
+                radius = w * 0.36f,
+            ),
+            radius = w * 0.30f,
+            center = Offset(w * 0.50f, h * 0.39f),
+        )
+        // Glowing white filament U-loop inside bulb matching screenshot
+        val filament = Path().apply {
+            moveTo(w * 0.43f, h * 0.56f)
+            lineTo(w * 0.43f, h * 0.34f)
+            lineTo(w * 0.57f, h * 0.34f)
+            lineTo(w * 0.57f, h * 0.56f)
+        }
+        drawPath(
+            filament,
+            color = Color(0xFFFFFBEB),
+            style = Stroke(width = w * 0.048f, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 }
@@ -256,38 +296,58 @@ fun LoanRepaymentBagIcon(size: Dp = 32.dp) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = this.size.width
             val h = this.size.height
-            // Money sack top tie
+            // Gathered sack top
             val tie = Path().apply {
-                moveTo(w * 0.28f, h * 0.18f)
-                lineTo(w * 0.56f, h * 0.18f)
-                lineTo(w * 0.48f, h * 0.34f)
-                lineTo(w * 0.36f, h * 0.34f)
+                moveTo(w * 0.25f, h * 0.16f)
+                lineTo(w * 0.55f, h * 0.16f)
+                lineTo(w * 0.47f, h * 0.32f)
+                lineTo(w * 0.33f, h * 0.32f)
                 close()
             }
-            drawPath(tie, Color(0xFFB45309))
-            // Sack body
-            drawOval(
-                color = Color(0xFF92400E),
-                topLeft = Offset(w * 0.12f, h * 0.30f),
-                size = Size(w * 0.58f, h * 0.58f),
-            )
-            // Small blue tilted calendar badge "31"
+            drawPath(tie, Color(0xFFD97706))
+            // Tied dark ribbon
             drawRoundRect(
-                color = Color(0xFF0284C7),
-                topLeft = Offset(w * 0.48f, h * 0.44f),
-                size = Size(w * 0.44f, h * 0.42f),
-                cornerRadius = CornerRadius(w * 0.08f),
+                color = Color(0xFF78350F),
+                topLeft = Offset(w * 0.31f, h * 0.29f),
+                size = Size(w * 0.18f, h * 0.06f),
+                cornerRadius = CornerRadius(w * 0.03f),
             )
-            drawRect(
-                color = Color(0xFFEF4444),
-                topLeft = Offset(w * 0.48f, h * 0.44f),
-                size = Size(w * 0.44f, h * 0.12f),
+            // Warm shaded money sack body
+            drawOval(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFFD97706), Color(0xFF92400E)),
+                    center = Offset(w * 0.34f, h * 0.50f),
+                    radius = w * 0.45f,
+                ),
+                topLeft = Offset(w * 0.10f, h * 0.31f),
+                size = Size(w * 0.58f, h * 0.56f),
             )
+            // Tilted 3D white/sky-blue calendar card matching screenshot
+            rotate(-10f, pivot = Offset(w * 0.68f, h * 0.66f)) {
+                drawRoundRect(
+                    color = Color(0xFF0F172A),
+                    topLeft = Offset(w * 0.45f, h * 0.43f),
+                    size = Size(w * 0.44f, h * 0.44f),
+                    cornerRadius = CornerRadius(w * 0.07f),
+                )
+                drawRoundRect(
+                    color = Color(0xFFE0F2FE),
+                    topLeft = Offset(w * 0.49f, h * 0.43f),
+                    size = Size(w * 0.42f, h * 0.43f),
+                    cornerRadius = CornerRadius(w * 0.07f),
+                )
+                drawRoundRect(
+                    color = Color(0xFFEF4444),
+                    topLeft = Offset(w * 0.49f, h * 0.43f),
+                    size = Size(w * 0.42f, h * 0.10f),
+                    cornerRadius = CornerRadius(w * 0.04f),
+                )
+            }
         }
         Text(
             text = "31",
-            color = Color.White,
-            fontSize = 8.sp,
+            color = Color(0xFF0F172A),
+            fontSize = 9.sp,
             fontWeight = FontWeight.ExtraBold,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
